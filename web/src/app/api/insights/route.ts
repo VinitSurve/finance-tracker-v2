@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { loadDashboardSummary } from "@/lib/finance-queries";
-import { requireAuth } from "@/lib/security";
+import { requireAuth, safeErrorResponse } from "@/lib/security";
 
 const insightsSchema = z.object({
   question: z.string().trim().max(300).optional(),
@@ -18,7 +18,12 @@ export async function POST(req: NextRequest) {
   });
   if (!auth.ok) return auth.response;
 
-  const body = insightsSchema.parse(await req.json().catch(() => ({})));
+  let body: z.infer<typeof insightsSchema>;
+  try {
+    body = insightsSchema.parse(await req.json().catch(() => ({})));
+  } catch (err) {
+    return safeErrorResponse(err, "Invalid insights query");
+  }
   const summary = await loadDashboardSummary(auth.supabase, auth.user.id);
 
   // Strictly aggregated, anonymized payload (no account suffixes, no UPI refs, no raw SMS, no friend phones/VPAs)

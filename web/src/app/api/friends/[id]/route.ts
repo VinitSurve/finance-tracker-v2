@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { requireAuth, safeErrorResponse } from "@/lib/security";
+import { requireAuth, safeErrorResponse, uuidSchema } from "@/lib/security";
 
 const updateFriendSchema = z.object({
   name: z.string().trim().min(1).max(80).optional(),
@@ -17,7 +17,9 @@ export async function GET(
   const auth = await requireAuth(req);
   if (!auth.ok) return auth.response;
 
-  const { id } = await context.params;
+  const parsedId = uuidSchema.safeParse((await context.params).id);
+  if (!parsedId.success) return NextResponse.json({ error: "Invalid friend id" }, { status: 400 });
+  const id = parsedId.data;
 
   const [friendRes, splitsRes, repRes] = await Promise.all([
     auth.supabase
@@ -59,7 +61,9 @@ export async function PATCH(
   if (!auth.ok) return auth.response;
 
   try {
-    const { id } = await context.params;
+    const parsedId = uuidSchema.safeParse((await context.params).id);
+  if (!parsedId.success) return NextResponse.json({ error: "Invalid friend id" }, { status: 400 });
+  const id = parsedId.data;
     const body = updateFriendSchema.parse(await req.json());
     const patch: Record<string, unknown> = {};
     if (body.name !== undefined) patch.name = body.name;
@@ -93,7 +97,9 @@ export async function DELETE(
   const auth = await requireAuth(req, { writable: true });
   if (!auth.ok) return auth.response;
 
-  const { id } = await context.params;
+  const parsedId = uuidSchema.safeParse((await context.params).id);
+  if (!parsedId.success) return NextResponse.json({ error: "Invalid friend id" }, { status: 400 });
+  const id = parsedId.data;
   // Archive safely if friend has historical splits, otherwise delete
   const { count } = await auth.supabase
     .from("expense_splits")

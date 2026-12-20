@@ -71,13 +71,24 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Check duplicate before inserting
-    const { data: existing } = await auth.supabase
+    // Check duplicate before inserting using parameterized .eq() lookups (no PostgREST .or string interpolation)
+    const byDedupe = await auth.supabase
       .from("bank_sms_events")
       .select("*")
       .eq("user_id", auth.user.id)
-      .or(`dedupe_key.eq.${dedupeKey},fallback_fingerprint.eq.${fallbackFingerprint}`)
+      .eq("dedupe_key", dedupeKey)
       .maybeSingle();
+
+    const byFp = byDedupe.data
+      ? null
+      : await auth.supabase
+          .from("bank_sms_events")
+          .select("*")
+          .eq("user_id", auth.user.id)
+          .eq("fallback_fingerprint", fallbackFingerprint)
+          .maybeSingle();
+
+    const existing = byDedupe.data ?? byFp?.data ?? null;
 
     if (existing) {
       return NextResponse.json({

@@ -1,6 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
+import { z } from "zod";
 import { createServerSupabase } from "./supabase/server";
+
+export const uuidSchema = z.string().uuid();
+
+export function sanitizePostgrestSearch(raw: string): string {
+  // Strip PostgREST filter syntax characters so search terms cannot alter .or() logic
+  return raw.replace(/[,().*"'\\]/g, " ").trim().slice(0, 80);
+}
 
 export type ClientChannel = "desktop-web" | "mobile-pwa" | "android-companion";
 
@@ -58,16 +66,29 @@ export function verifyCsrfSameOrigin(req: NextRequest): boolean {
   if (req.headers.get("authorization")?.startsWith("Bearer ")) {
     return true;
   }
-  const origin = req.headers.get("origin");
-  if (!origin) return true; // non-browser or same-origin navigation
-  const host = req.headers.get("host");
-  if (!host) return false;
-  try {
-    const originHost = new URL(origin).host;
-    return originHost === host;
-  } catch {
+  const fetchSite = (req.headers.get("sec-fetch-site") ?? "").toLowerCase();
+  if (fetchSite === "cross-site") {
     return false;
   }
+  const host = req.headers.get("host");
+  const origin = req.headers.get("origin");
+  if (origin) {
+    if (!host) return false;
+    try {
+      return new URL(origin).host === host;
+    } catch {
+      return false;
+    }
+  }
+  const referer = req.headers.get("referer");
+  if (referer && host) {
+    try {
+      return new URL(referer).host === host;
+    } catch {
+      return false;
+    }
+  }
+  return true;
 }
 
 export type AuthContext =

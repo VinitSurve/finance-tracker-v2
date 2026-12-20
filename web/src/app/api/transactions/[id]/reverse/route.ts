@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { requireAuth, safeErrorResponse } from "@/lib/security";
+import { requireAuth, safeErrorResponse, uuidSchema } from "@/lib/security";
 
 const reverseSchema = z.object({
   reason: z.string().trim().min(1).max(200).default("User requested reversal"),
@@ -18,7 +18,8 @@ export async function POST(
   if (!auth.ok) return auth.response;
 
   try {
-    const { id } = await context.params;
+    const { id: rawId } = await context.params;
+    const id = uuidSchema.parse(rawId);
     const body = reverseSchema.parse(await req.json().catch(() => ({})));
     const { data, error } = await auth.supabase.rpc("rpc_reverse_transaction", {
       p_transaction_id: id,

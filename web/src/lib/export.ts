@@ -18,6 +18,14 @@ export interface ExportTxnRow {
   categories?: { name?: string } | null;
 }
 
+export function sanitizeCsvCell(val: unknown): string {
+  const str = String(val ?? "");
+  const formulaSafe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  return /[",\n\r]/.test(formulaSafe)
+    ? `"${formulaSafe.replace(/"/g, '""')}"`
+    : formulaSafe;
+}
+
 export function downloadTransactionsCsv(rows: ExportTxnRow[], filename = "finance-tracker-ledger.csv") {
   const headers = [
     "Date",
@@ -32,11 +40,6 @@ export function downloadTransactionsCsv(rows: ExportTxnRow[], filename = "financ
     "Family Funded (INR)",
     "Friend Receivable (INR)",
   ];
-
-  const escapeCsv = (val: unknown) => {
-    const str = String(val ?? "");
-    return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
-  };
 
   const lines = [
     headers.join(","),
@@ -54,7 +57,7 @@ export function downloadTransactionsCsv(rows: ExportTxnRow[], filename = "financ
         r.family_funded_amount ?? "0.00",
         r.receivable_amount ?? "0.00",
       ]
-        .map(escapeCsv)
+        .map(sanitizeCsvCell)
         .join(",")
     ),
   ];

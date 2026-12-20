@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAuth, safeErrorResponse } from "@/lib/security";
+import { requireAuth, safeErrorResponse, uuidSchema } from "@/lib/security";
 
 function advanceDate(dateStr: string, freq: string): string {
   const d = new Date(`${dateStr}T00:00:00Z`);
@@ -22,7 +22,8 @@ export async function POST(
   if (!auth.ok) return auth.response;
 
   try {
-    const { id } = await context.params;
+    const { id: rawId } = await context.params;
+    const id = uuidSchema.parse(rawId);
     const { data: rec, error: recErr } = await auth.supabase
       .from("recurring_payments")
       .select("*")

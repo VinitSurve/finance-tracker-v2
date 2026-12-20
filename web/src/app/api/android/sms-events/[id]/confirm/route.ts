@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { requireAuth, safeErrorResponse } from "@/lib/security";
+import { requireAuth, safeErrorResponse, uuidSchema } from "@/lib/security";
 
 const confirmSchema = z.object({
   action: z.enum(["CONFIRM", "IGNORE"]).default("CONFIRM"),
@@ -43,7 +43,8 @@ export async function POST(
   if (!auth.ok) return auth.response;
 
   try {
-    const { id } = await context.params;
+    const { id: rawId } = await context.params;
+    const id = uuidSchema.parse(rawId);
     const body = confirmSchema.parse(await req.json());
 
     const { data: sms, error: smsErr } = await auth.supabase

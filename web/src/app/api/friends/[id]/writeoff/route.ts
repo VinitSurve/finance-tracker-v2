@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { requireAuth, safeErrorResponse } from "@/lib/security";
+import { requireAuth, safeErrorResponse, uuidSchema } from "@/lib/security";
 
 const writeoffSchema = z.object({
   amount: z.number().positive().max(100000000),
@@ -20,7 +20,8 @@ export async function POST(
   if (!auth.ok) return auth.response;
 
   try {
-    const { id } = await context.params;
+    const { id: rawId } = await context.params;
+    const id = uuidSchema.parse(rawId);
     const body = writeoffSchema.parse(await req.json());
     const { data, error } = await auth.supabase.rpc("rpc_writeoff_friend_debt", {
       p_friend_id: id,

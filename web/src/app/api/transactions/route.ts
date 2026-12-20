@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { requireAuth, safeErrorResponse } from "@/lib/security";
+import { requireAuth, safeErrorResponse, sanitizePostgrestSearch, uuidSchema } from "@/lib/security";
 
 const postTxnSchema = z.object({
   txnType: z.enum([
@@ -55,11 +55,15 @@ export async function GET(req: NextRequest) {
 
     if (type && type !== "ALL") query = query.eq("txn_type", type);
     if (accountId && accountId !== "ALL") {
-      query = query.or(`account_id.eq.${accountId},counterparty_account_id.eq.${accountId}`);
+      const validAccountId = uuidSchema.parse(accountId);
+      query = query.or(`account_id.eq.${validAccountId},counterparty_account_id.eq.${validAccountId}`);
     }
-    if (from) query = query.gte("effective_date", from);
-    if (to) query = query.lte("effective_date", to);
-    if (q) query = query.or(`description.ilike.%${q}%,merchant.ilike.%${q}%`);
+    if (from && /^\d{4}-\d{2}-\d{2}$/.test(from)) query = query.gte("effective_date", from);
+    if (to && /^\d{4}-\d{2}-\d{2}$/.test(to)) query = query.lte("effective_date", to);
+    if (q) {
+      const cleanQ = sanitizePostgrestSearch(q);
+      if (cleanQ) query = query.or(`description.ilike.%${cleanQ}%,merchant.ilike.%${cleanQ}%`);
+    }
 
     const offset = (page - 1) * pageSize;
     const { data, count, error } = await query
