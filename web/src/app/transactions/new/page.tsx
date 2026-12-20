@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
-import { Button, Card, Input, Select } from "@/components/ui/primitives";
+import { Button, Input, Panel, Select } from "@/components/ui/primitives";
 import { formatINR } from "@/lib/money";
 import { useFinanceData } from "@/lib/use-finance-data";
 
@@ -94,23 +94,25 @@ export default function NewTransactionPage() {
 
   return (
     <AppShell
-      title="New Transaction"
+      title="Record Transaction"
       subtitle="Balanced double-entry ledger composer"
       isReadOnly={data?.isReadOnly}
       isOffline={isOffline}
       cachedAt={cachedAt}
     >
       {data?.isReadOnly ? (
-        <Card>Mobile browser/PWA is read-only. Switch to Desktop Web or Android Companion.</Card>
+        <Panel className="p-5 text-sm text-[var(--ink-secondary)]">
+          Mobile browser/PWA is read-only. Switch to Desktop Web or the Android Companion.
+        </Panel>
       ) : (
-        <Card className="max-w-2xl">
-          <div className="mb-5 flex flex-wrap gap-2">
+        <Panel className="max-w-2xl p-6">
+          <div className="mb-5 flex flex-wrap gap-1.5 border-b border-[var(--border)] pb-4">
             {(
               [
                 ["EXPENSE", "Personal Expense"],
                 ["INCOME", "Income"],
                 ["FUNDED_PURCHASE", "Family-Funded"],
-                ["CASH_UPI_EXCHANGE", "Cash ↔ UPI Exchange"],
+                ["CASH_UPI_EXCHANGE", "Cash ↔ UPI"],
                 ["INTERNAL_TRANSFER", "Account Transfer"],
                 ["REFUND", "Refund"],
               ] as const
@@ -128,7 +130,10 @@ export default function NewTransactionPage() {
           </div>
 
           {error && (
-            <div className="mb-4 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-sm text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200">
+            <div
+              role="alert"
+              className="mb-4 rounded-lg border border-[var(--negative)]/30 bg-[var(--negative-soft)] px-3.5 py-2.5 text-xs text-[var(--negative)]"
+            >
               {error}
             </div>
           )}
@@ -136,20 +141,27 @@ export default function NewTransactionPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-500">Amount (INR ₹)</label>
+                <label htmlFor="txn-amount" className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+                  Amount (INR ₹)
+                </label>
                 <Input
+                  id="txn-amount"
                   type="number"
                   step="0.01"
                   min="0.01"
                   placeholder="60.00"
+                  className="font-mono-num"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   required
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-500">Date & Time</label>
+                <label htmlFor="txn-date" className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+                  Date & Time
+                </label>
                 <Input
+                  id="txn-date"
                   type="datetime-local"
                   value={occurredLocal}
                   onChange={(e) => setOccurredLocal(e.target.value)}
@@ -159,14 +171,17 @@ export default function NewTransactionPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-500">Description</label>
+              <label htmlFor="txn-desc" className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+                Description
+              </label>
               <Input
+                id="txn-desc"
                 placeholder={
                   mode === "FUNDED_PURCHASE"
                     ? "Milk via GPay / Cash from Mother"
                     : mode === "CASH_UPI_EXCHANGE"
                       ? "Cash from Brother, sent via GPay"
-                      : "Groceries, lunch, salary..."
+                      : "Groceries, lunch, stipend…"
                 }
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -176,14 +191,14 @@ export default function NewTransactionPage() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-500">
+                <label htmlFor="txn-acct" className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
                   {mode === "INTERNAL_TRANSFER"
                     ? "Source Account"
                     : mode === "CASH_UPI_EXCHANGE" && exchangeLeg === "BOTH"
-                      ? "Cash Receiving Account (e.g. Wallet)"
+                      ? "Cash Receiving Account"
                       : "Account"}
                 </label>
-                <Select value={selectedAccount} onChange={(e) => setAccountId(e.target.value)}>
+                <Select id="txn-acct" value={selectedAccount} onChange={(e) => setAccountId(e.target.value)}>
                   {(data?.accounts ?? []).map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.name} ({formatINR(a.current_balance)})
@@ -195,12 +210,11 @@ export default function NewTransactionPage() {
               {(mode === "INTERNAL_TRANSFER" ||
                 (mode === "CASH_UPI_EXCHANGE" && exchangeLeg === "BOTH")) && (
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-500">
-                    {mode === "INTERNAL_TRANSFER"
-                      ? "Destination Account"
-                      : "UPI Sending Account (e.g. Bank)"}
+                  <label htmlFor="txn-cp" className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+                    {mode === "INTERNAL_TRANSFER" ? "Destination Account" : "UPI Sending Account"}
                   </label>
                   <Select
+                    id="txn-cp"
                     value={selectedCounterparty}
                     onChange={(e) => setCounterpartyId(e.target.value)}
                   >
@@ -215,8 +229,10 @@ export default function NewTransactionPage() {
 
               {(mode === "EXPENSE" || mode === "INCOME" || mode === "FUNDED_PURCHASE") && (
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-500">Category</label>
-                  <Select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+                  <label htmlFor="txn-cat" className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+                    Category
+                  </label>
+                  <Select id="txn-cat" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
                     <option value="">Uncategorized</option>
                     {(data?.categories ?? []).map((c) => (
                       <option key={c.id} value={c.id}>
@@ -229,10 +245,12 @@ export default function NewTransactionPage() {
             </div>
 
             {mode === "FUNDED_PURCHASE" && (
-              <div className="grid gap-4 rounded-xl border border-blue-200 bg-blue-50/60 p-3 sm:grid-cols-2 dark:border-blue-900 dark:bg-blue-950/30">
+              <div className="grid gap-4 rounded-lg border border-[var(--transfer)]/25 bg-[var(--transfer-soft)] p-3.5 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium">Family Member / Source</label>
-                  <Select value={selectedPerson} onChange={(e) => setPersonId(e.target.value)}>
+                  <label htmlFor="fam-person" className="mb-1 block text-xs font-medium text-[var(--ink)]">
+                    Family Member / Source
+                  </label>
+                  <Select id="fam-person" value={selectedPerson} onChange={(e) => setPersonId(e.target.value)}>
                     {(data?.people ?? []).map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name} ({p.relationship})
@@ -241,8 +259,11 @@ export default function NewTransactionPage() {
                   </Select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium">Event Role</label>
+                  <label htmlFor="fam-role" className="mb-1 block text-xs font-medium text-[var(--ink)]">
+                    Event Role
+                  </label>
                   <Select
+                    id="fam-role"
                     value={fundingRole}
                     onChange={(e) => setFundingRole(e.target.value as "PURCHASE" | "CONTRIBUTION")}
                   >
@@ -254,10 +275,12 @@ export default function NewTransactionPage() {
             )}
 
             {mode === "CASH_UPI_EXCHANGE" && (
-              <div className="grid gap-4 rounded-xl border border-cyan-200 bg-cyan-50/60 p-3 sm:grid-cols-2 dark:border-cyan-900 dark:bg-cyan-950/30">
+              <div className="grid gap-4 rounded-lg border border-[var(--transfer)]/25 bg-[var(--transfer-soft)] p-3.5 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium">Person</label>
-                  <Select value={selectedPerson} onChange={(e) => setPersonId(e.target.value)}>
+                  <label htmlFor="ex-person" className="mb-1 block text-xs font-medium text-[var(--ink)]">
+                    Person
+                  </label>
+                  <Select id="ex-person" value={selectedPerson} onChange={(e) => setPersonId(e.target.value)}>
                     {(data?.people ?? []).map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name}
@@ -266,8 +289,11 @@ export default function NewTransactionPage() {
                   </Select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium">Exchange Mode</label>
+                  <label htmlFor="ex-leg" className="mb-1 block text-xs font-medium text-[var(--ink)]">
+                    Exchange Mode
+                  </label>
                   <Select
+                    id="ex-leg"
                     value={exchangeLeg}
                     onChange={(e) => setExchangeLeg(e.target.value as "BOTH" | "CASH_RECEIVED" | "UPI_SENT")}
                   >
@@ -281,16 +307,22 @@ export default function NewTransactionPage() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-500">Merchant (optional)</label>
+                <label htmlFor="txn-merch" className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+                  Merchant (optional)
+                </label>
                 <Input
+                  id="txn-merch"
                   placeholder="CHIRAG MEDICAL"
                   value={merchant}
                   onChange={(e) => setMerchant(e.target.value)}
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-500">Notes (optional)</label>
+                <label htmlFor="txn-notes" className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+                  Notes (optional)
+                </label>
                 <Input
+                  id="txn-notes"
                   placeholder="Optional reference"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
@@ -298,16 +330,16 @@ export default function NewTransactionPage() {
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex justify-end gap-2 border-t border-[var(--border)] pt-4">
               <Button type="button" variant="outline" onClick={() => router.back()}>
                 Cancel
               </Button>
               <Button type="submit" disabled={submitting}>
-                {submitting ? "Posting..." : "Post Balanced Transaction"}
+                {submitting ? "Posting…" : "Post Balanced Transaction"}
               </Button>
             </div>
           </form>
-        </Card>
+        </Panel>
       )}
     </AppShell>
   );

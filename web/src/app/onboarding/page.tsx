@@ -3,8 +3,9 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Landmark, PiggyBank, Wallet } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Button, Input, Panel } from "@/components/ui/primitives";
 import { addMoney, formatINR, todayIST } from "@/lib/money";
-import { Button, Card, Input } from "@/components/ui/primitives";
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -46,114 +47,154 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4 dark:bg-slate-950">
-      <Card className="w-full max-w-xl p-7">
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold">Opening Balance Snapshot</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Initialize your 3 actual money accounts. Opening balances are recorded as ledger snapshots — never counted as income or expenses. Google Pay / UPI operates as a payment channel on your Bank Account.
-          </p>
+    <div className="flex min-h-screen flex-col justify-center bg-[var(--bg)] p-4 sm:p-6">
+      <div className="mx-auto w-full max-w-xl">
+        <div className="mb-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-[var(--brand)] text-xs font-bold text-white">
+              FT
+            </span>
+            <span className="text-sm font-semibold">Finance Tracker 2.0</span>
+          </div>
+          <ThemeToggle />
         </div>
 
-        {error && (
-          <div className="mb-4 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
-                Owner Name
-              </label>
-              <Input
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                required
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
-                Effective Date (Asia/Kolkata)
-              </label>
-              <Input
-                type="date"
-                value={openingDate}
-                onChange={(e) => setOpeningDate(e.target.value)}
-                required
-              />
-            </div>
+        <Panel className="p-6 sm:p-7">
+          <div className="mb-5 border-b border-[var(--border)] pb-4">
+            <h1 className="text-xl font-semibold tracking-tight text-[var(--ink)]">
+              Opening Balance Snapshot
+            </h1>
+            <p className="mt-1 text-xs text-[var(--ink-muted)]">
+              Initialize your 3 actual money accounts. Opening balances are recorded as ledger equity snapshots — never counted as income or expenses. Google Pay / UPI operates strictly as a channel on your Bank Account.
+            </p>
           </div>
 
-          <div className="grid gap-3">
-            <div className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
-              <Landmark className="h-5 w-5 text-teal-600" />
-              <div className="flex-1">
-                <div className="text-sm font-medium">Bank Account (Google Pay / UPI)</div>
-                <div className="text-xs text-slate-500">Suffix 0139 · JKSBL / JSBL</div>
+          {error && (
+            <div
+              role="alert"
+              className="mb-4 rounded-lg border border-[var(--negative)]/30 bg-[var(--negative-soft)] px-3.5 py-2.5 text-xs text-[var(--negative)]"
+            >
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid gap-3.5 sm:grid-cols-2">
+              <div>
+                <label htmlFor="owner-name" className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+                  Owner Name
+                </label>
+                <Input
+                  id="owner-name"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  required
+                />
               </div>
-              <Input
-                type="number"
-                step="0.01"
-                min="0"
-                className="w-36 text-right tabular-nums"
-                value={bankBalance}
-                onChange={(e) => setBankBalance(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
-              <Wallet className="h-5 w-5 text-amber-600" />
-              <div className="flex-1">
-                <div className="text-sm font-medium">Physical Wallet</div>
-                <div className="text-xs text-slate-500">Cash carried on hand</div>
+              <div>
+                <label htmlFor="opening-date" className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+                  Effective Date (Asia/Kolkata)
+                </label>
+                <Input
+                  id="opening-date"
+                  type="date"
+                  value={openingDate}
+                  onChange={(e) => setOpeningDate(e.target.value)}
+                  required
+                />
               </div>
-              <Input
-                type="number"
-                step="0.01"
-                min="0"
-                className="w-36 text-right tabular-nums"
-                value={walletBalance}
-                onChange={(e) => setWalletBalance(e.target.value)}
-                required
-              />
             </div>
 
-            <div className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
-              <PiggyBank className="h-5 w-5 text-emerald-600" />
-              <div className="flex-1">
-                <div className="text-sm font-medium">Piggy Bank</div>
-                <div className="text-xs text-slate-500">Cash stored at home</div>
+            <div className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)]">
+              <div className="flex items-center justify-between gap-3 p-3.5">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--surface-subtle)] text-[var(--brand)]">
+                    <Landmark className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <label htmlFor="bank-bal" className="block text-sm font-medium text-[var(--ink)]">
+                      Bank Account (Google Pay / UPI)
+                    </label>
+                    <div className="text-xs text-[var(--ink-muted)]">Suffix 0139 · JKSBL / JSBL</div>
+                  </div>
+                </div>
+                <Input
+                  id="bank-bal"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  className="w-32 text-right font-mono-num"
+                  value={bankBalance}
+                  onChange={(e) => setBankBalance(e.target.value)}
+                  required
+                />
               </div>
-              <Input
-                type="number"
-                step="0.01"
-                min="0"
-                className="w-36 text-right tabular-nums"
-                value={piggyBalance}
-                onChange={(e) => setPiggyBalance(e.target.value)}
-                required
-              />
+
+              <div className="flex items-center justify-between gap-3 p-3.5">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--surface-subtle)] text-[var(--warning)]">
+                    <Wallet className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <label htmlFor="wallet-bal" className="block text-sm font-medium text-[var(--ink)]">
+                      Physical Wallet
+                    </label>
+                    <div className="text-xs text-[var(--ink-muted)]">Cash carried in hand</div>
+                  </div>
+                </div>
+                <Input
+                  id="wallet-bal"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  className="w-32 text-right font-mono-num"
+                  value={walletBalance}
+                  onChange={(e) => setWalletBalance(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-3 p-3.5">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--surface-subtle)] text-[var(--positive)]">
+                    <PiggyBank className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <label htmlFor="piggy-bal" className="block text-sm font-medium text-[var(--ink)]">
+                      Piggy Bank
+                    </label>
+                    <div className="text-xs text-[var(--ink-muted)]">Cash stored at home</div>
+                  </div>
+                </div>
+                <Input
+                  id="piggy-bal"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  className="w-32 text-right font-mono-num"
+                  value={piggyBalance}
+                  onChange={(e) => setPiggyBalance(e.target.value)}
+                  required
+                />
+              </div>
             </div>
-          </div>
 
-          <div className="flex items-center justify-between rounded-2xl bg-teal-50 px-4 py-3 dark:bg-teal-950/50">
-            <span className="text-sm font-medium text-teal-900 dark:text-teal-200">
-              Combined Opening Balance
-            </span>
-            <span className="text-xl font-bold tabular-nums text-teal-800 dark:text-teal-300">
-              {formatINR(combined)}
-            </span>
-          </div>
+            <div className="flex items-center justify-between rounded-lg border border-[var(--brand)]/25 bg-[var(--brand-soft)] px-4 py-3">
+              <span className="text-xs font-medium text-[var(--brand)]">
+                Combined Opening Balance
+              </span>
+              <span className="font-mono-num text-lg font-semibold text-[var(--brand)]">
+                {formatINR(combined)}
+              </span>
+            </div>
 
-          <Button type="submit" className="w-full" size="lg" disabled={submitting}>
-            <CheckCircle2 className="h-4 w-4" />
-            {submitting ? "Recording Snapshot..." : "Confirm & Initialize Ledger"}
-          </Button>
-        </form>
-      </Card>
+            <Button type="submit" className="w-full" size="lg" disabled={submitting}>
+              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+              {submitting ? "Recording Snapshot…" : "Confirm & Initialize Ledger"}
+            </Button>
+          </form>
+        </Panel>
+      </div>
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { CalendarClock, Check, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
-import { Badge, Button, Card, Input, Select } from "@/components/ui/primitives";
+import { Badge, Button, Input, Panel, SectionHeader, Select } from "@/components/ui/primitives";
 import { formatDateIN, formatINR, todayIST } from "@/lib/money";
 import { useFinanceData } from "@/lib/use-finance-data";
 
@@ -78,6 +78,7 @@ export default function RecurringPage() {
   }
 
   async function deleteItem(id: string) {
+    if (!confirm("Delete this recurring reminder?")) return;
     await fetch(`/api/recurring?id=${id}`, { method: "DELETE" });
     await load();
   }
@@ -94,87 +95,104 @@ export default function RecurringPage() {
     >
       <div className="space-y-6">
         {msg && (
-          <Card className="border-teal-300 bg-teal-50 py-3 text-sm text-teal-900 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-200">
+          <div
+            role="status"
+            className="rounded-lg border border-[var(--brand)]/30 bg-[var(--brand-soft)] px-4 py-2.5 text-xs text-[var(--brand)]"
+          >
             {msg}
-          </Card>
+          </div>
         )}
 
         {!dash?.isReadOnly && (
-          <Card>
-            <div className="mb-3 flex items-center gap-2 font-semibold">
-              <CalendarClock className="h-4 w-4 text-teal-600" />
-              Schedule Subscription / EMI / Bill Reminder
-            </div>
+          <Panel className="p-5">
+            <SectionHeader
+              title="Schedule Subscription / EMI / Bill Reminder"
+              action={<CalendarClock className="h-4 w-4 text-[var(--brand)]" aria-hidden="true" />}
+            />
             <form onSubmit={handleCreate} className="grid gap-3 sm:grid-cols-6">
               <Input
+                aria-label="Title"
                 placeholder="Title (e.g. Wi-Fi, Rent, EMI)"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
               />
-              <Select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
+              <Select aria-label="Kind" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
                 <option value="SUBSCRIPTION">Subscription</option>
                 <option value="EMI">EMI</option>
                 <option value="BILL">Bill</option>
                 <option value="SALARY">Salary</option>
                 <option value="OTHER">Other</option>
               </Select>
-              <Select value={txnType} onChange={(e) => setTxnType(e.target.value as typeof txnType)}>
+              <Select aria-label="Type" value={txnType} onChange={(e) => setTxnType(e.target.value as typeof txnType)}>
                 <option value="EXPENSE">Expense</option>
                 <option value="INCOME">Income</option>
               </Select>
               <Input
+                aria-label="Amount"
                 type="number"
                 step="0.01"
                 min="1"
+                className="font-mono-num"
                 placeholder="Amount (₹)"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 required
               />
-              <Select value={frequency} onChange={(e) => setFrequency(e.target.value as typeof frequency)}>
+              <Select aria-label="Frequency" value={frequency} onChange={(e) => setFrequency(e.target.value as typeof frequency)}>
                 <option value="MONTHLY">Monthly</option>
                 <option value="WEEKLY">Weekly</option>
                 <option value="DAILY">Daily</option>
                 <option value="YEARLY">Yearly</option>
               </Select>
               <div className="flex gap-2">
-                <Input type="date" value={nextDueDate} onChange={(e) => setNextDueDate(e.target.value)} />
+                <Input aria-label="Next due date" type="date" value={nextDueDate} onChange={(e) => setNextDueDate(e.target.value)} />
                 <Button type="submit">Add</Button>
               </div>
             </form>
-          </Card>
+          </Panel>
         )}
 
-        <Card>
-          <h2 className="mb-3 font-semibold">Upcoming Bill Calendar</h2>
+        <Panel className="overflow-hidden">
+          <div className="border-b border-[var(--border)] px-5 py-3.5">
+            <h2 className="text-sm font-semibold text-[var(--ink)]">Upcoming Bill Calendar</h2>
+          </div>
           {items.length === 0 ? (
-            <p className="text-sm text-slate-500">No recurring reminders set up yet.</p>
+            <div className="px-5 py-8 text-center text-xs text-[var(--ink-muted)]">
+              No recurring reminders set up yet.
+            </div>
           ) : (
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="divide-y divide-[var(--border)]">
               {items.map((item) => {
                 const overdue = item.next_due_date <= today;
                 return (
-                  <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+                  <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
                     <div>
-                      <div className="flex items-center gap-2 font-medium">
+                      <div className="flex items-center gap-2 font-medium text-[var(--ink)]">
                         <span>{item.title}</span>
                         <Badge tone="neutral">{item.kind}</Badge>
                         {overdue && <Badge tone="amber">Due / Reminder</Badge>}
                       </div>
-                      <div className="text-xs text-slate-500">
+                      <div className="text-xs text-[var(--ink-muted)]">
                         Due {formatDateIN(item.next_due_date)} · {item.frequency} · {item.accounts?.name ?? ""}
                       </div>
                     </div>
-                    <div className="flex items-center gap-3">
-                      <span className="font-semibold tabular-nums">{formatINR(item.amount)}</span>
+                    <div className="flex items-center gap-2.5">
+                      <span className="font-mono-num font-semibold text-[var(--ink)]">
+                        {formatINR(item.amount)}
+                      </span>
                       {!dash?.isReadOnly && (
                         <>
                           <Button size="sm" variant="outline" onClick={() => confirmPayment(item.id)}>
-                            <Check className="h-3.5 w-3.5" /> Confirm & Post
+                            <Check className="h-3.5 w-3.5" aria-hidden="true" /> Confirm & Post
                           </Button>
-                          <Button size="sm" variant="ghost" onClick={() => deleteItem(item.id)}>
-                            <Trash2 className="h-4 w-4 text-rose-500" />
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            aria-label={`Delete ${item.title}`}
+                            onClick={() => deleteItem(item.id)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5 text-[var(--negative)]" aria-hidden="true" />
                           </Button>
                         </>
                       )}
@@ -184,7 +202,7 @@ export default function RecurringPage() {
               })}
             </div>
           )}
-        </Card>
+        </Panel>
       </div>
     </AppShell>
   );

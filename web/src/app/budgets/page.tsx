@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { PiggyBank, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
-import { Badge, Button, Card, Input, Select } from "@/components/ui/primitives";
+import { Badge, Button, Input, Panel, SectionHeader, Select } from "@/components/ui/primitives";
 import { formatINR, todayIST } from "@/lib/money";
 import { useFinanceData } from "@/lib/use-finance-data";
 
@@ -20,7 +20,9 @@ interface BudgetRow {
 export default function BudgetsPage() {
   const { data: dash, isOffline, cachedAt } = useFinanceData();
   const [budgets, setBudgets] = useState<BudgetRow[]>([]);
-  const [expenses, setExpenses] = useState<Array<{ category_id: string | null; personal_expense_amount: string; effective_date: string }>>([]);
+  const [expenses, setExpenses] = useState<
+    Array<{ category_id: string | null; personal_expense_amount: string; effective_date: string }>
+  >([]);
   const [name, setName] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [periodType, setPeriodType] = useState<"MONTHLY" | "WEEKLY">("MONTHLY");
@@ -61,6 +63,7 @@ export default function BudgetsPage() {
   }
 
   async function handleDelete(id: string) {
+    if (!confirm("Delete this budget?")) return;
     await fetch(`/api/budgets?id=${id}`, { method: "DELETE" });
     await load();
   }
@@ -86,26 +89,27 @@ export default function BudgetsPage() {
   return (
     <AppShell
       title="Budgets"
-      subtitle="Track monthly & weekly personal spending limits with threshold alerts"
+      subtitle="Monthly & weekly personal spending limits (excludes family-funded purchases)"
       isReadOnly={dash?.isReadOnly}
       isOffline={isOffline}
       cachedAt={cachedAt}
     >
       <div className="space-y-6">
         {!dash?.isReadOnly && (
-          <Card>
-            <div className="mb-3 flex items-center gap-2 font-semibold">
-              <PiggyBank className="h-4 w-4 text-teal-600" />
-              Create Budget
-            </div>
+          <Panel className="p-5">
+            <SectionHeader
+              title="Create Budget"
+              action={<PiggyBank className="h-4 w-4 text-[var(--brand)]" aria-hidden="true" />}
+            />
             <form onSubmit={handleCreate} className="grid gap-3 sm:grid-cols-5">
               <Input
+                aria-label="Budget name"
                 placeholder="Budget name (e.g. Food)"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
               />
-              <Select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+              <Select aria-label="Category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
                 <option value="">All Personal Spending</option>
                 {(dash?.categories ?? []).map((c) => (
                   <option key={c.id} value={c.id}>
@@ -114,6 +118,7 @@ export default function BudgetsPage() {
                 ))}
               </Select>
               <Select
+                aria-label="Budget period"
                 value={periodType}
                 onChange={(e) => setPeriodType(e.target.value as "MONTHLY" | "WEEKLY")}
               >
@@ -121,9 +126,11 @@ export default function BudgetsPage() {
                 <option value="WEEKLY">Weekly</option>
               </Select>
               <Input
+                aria-label="Limit amount"
                 type="number"
                 step="0.01"
                 min="1"
+                className="font-mono-num"
                 placeholder="Limit (₹)"
                 value={limitAmount}
                 onChange={(e) => setLimitAmount(e.target.value)}
@@ -131,67 +138,79 @@ export default function BudgetsPage() {
               />
               <div className="flex gap-2">
                 <Input
+                  aria-label="Warning threshold percent"
                   type="number"
                   min="1"
                   max="100"
                   placeholder="Warn %"
+                  className="w-24 font-mono-num"
                   value={threshold}
                   onChange={(e) => setThreshold(e.target.value)}
-                  className="w-24"
                 />
                 <Button type="submit">Add</Button>
               </div>
             </form>
-          </Card>
+          </Panel>
         )}
 
-        <div className="grid gap-4 md:grid-cols-2">
-          {budgets.length === 0 ? (
-            <Card className="md:col-span-2">
-              <p className="text-sm text-slate-500">No budgets configured yet.</p>
-            </Card>
-          ) : (
-            budgets.map((b) => {
+        {budgets.length === 0 ? (
+          <Panel className="p-8 text-center text-xs text-[var(--ink-muted)]">
+            No budgets configured yet.
+          </Panel>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2">
+            {budgets.map((b) => {
               const used = computeUsed(b);
               const limit = Number(b.limit_amount);
               const pct = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0;
               const exceeded = used > limit;
               const warning = !exceeded && pct >= b.warning_threshold_pct;
               return (
-                <Card key={b.id}>
-                  <div className="flex items-start justify-between">
+                <Panel key={b.id} className="p-5">
+                  <div className="flex items-start justify-between gap-2">
                     <div>
-                      <div className="font-semibold">{b.name}</div>
-                      <div className="text-xs text-slate-500">
+                      <div className="font-medium text-[var(--ink)]">{b.name}</div>
+                      <div className="text-xs text-[var(--ink-muted)]">
                         {b.period_type} · {b.categories?.name ?? "All categories"} · Warn at {b.warning_threshold_pct}%
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
                       <Badge tone={exceeded ? "rose" : warning ? "amber" : "emerald"}>
                         {exceeded ? "Exceeded" : warning ? "Near Limit" : "On Track"} ({pct}%)
                       </Badge>
                       {!dash?.isReadOnly && (
-                        <Button size="sm" variant="ghost" onClick={() => handleDelete(b.id)}>
-                          <Trash2 className="h-4 w-4 text-rose-500" />
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          aria-label={`Delete ${b.name}`}
+                          onClick={() => handleDelete(b.id)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5 text-[var(--negative)]" aria-hidden="true" />
                         </Button>
                       )}
                     </div>
                   </div>
-                  <div className="mt-4 flex justify-between text-sm tabular-nums">
+                  <div className="mt-4 flex justify-between font-mono-num text-xs text-[var(--ink-secondary)]">
                     <span>Spent: {formatINR(used)}</span>
                     <span>Limit: {formatINR(limit)}</span>
                   </div>
-                  <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--surface-subtle)]">
                     <div
-                      className={`h-full ${exceeded ? "bg-rose-500" : warning ? "bg-amber-500" : "bg-teal-600"}`}
+                      className={`h-full rounded-full ${
+                        exceeded
+                          ? "bg-[var(--negative)]"
+                          : warning
+                            ? "bg-[var(--warning)]"
+                            : "bg-[var(--brand)]"
+                      }`}
                       style={{ width: `${pct}%` }}
                     />
                   </div>
-                </Card>
+                </Panel>
               );
-            })
-          )}
-        </div>
+            })}
+          </div>
+        )}
       </div>
     </AppShell>
   );

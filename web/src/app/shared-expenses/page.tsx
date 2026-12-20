@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Plus, Split, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
-import { Badge, Button, Card, Input, Select } from "@/components/ui/primitives";
+import { Badge, Button, Input, Panel, SectionHeader, Select } from "@/components/ui/primitives";
 import {
   addMoney,
   computeEqualSplit,
@@ -114,7 +114,6 @@ export default function SharedExpensesPage() {
           })),
         };
       }
-      // ITEMIZED
       const byFriend = new Map<string, number>();
       let selfAmt = 0;
       for (const it of items) {
@@ -189,7 +188,7 @@ export default function SharedExpensesPage() {
   return (
     <AppShell
       title="Shared Expenses"
-      subtitle="Split bills accurately — only your share counts as personal spending"
+      subtitle="Split bills accurately — only your share is booked as personal spending"
       isReadOnly={data?.isReadOnly}
       isOffline={isOffline}
       cachedAt={cachedAt}
@@ -197,18 +196,19 @@ export default function SharedExpensesPage() {
     >
       <div className="space-y-6">
         {!data?.isReadOnly && (
-          <Card>
-            <div className="mb-4 flex items-center gap-2 font-semibold">
-              <Split className="h-4 w-4 text-teal-600" />
-              Split a Paid Bill
-            </div>
+          <Panel className="p-5">
+            <SectionHeader
+              title="Split a Paid Bill"
+              action={<Split className="h-4 w-4 text-[var(--brand)]" aria-hidden="true" />}
+            />
 
             {msg && (
               <div
-                className={`mb-4 rounded-xl px-4 py-2.5 text-sm ${
+                role="status"
+                className={`mb-4 rounded-lg border px-3.5 py-2.5 text-xs ${
                   msg.type === "ok"
-                    ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"
-                    : "bg-rose-50 text-rose-800 dark:bg-rose-950/50 dark:text-rose-200"
+                    ? "border-[var(--positive)]/30 bg-[var(--positive-soft)] text-[var(--positive)]"
+                    : "border-[var(--negative)]/30 bg-[var(--negative-soft)] text-[var(--negative)]"
                 }`}
               >
                 {msg.text}
@@ -216,10 +216,13 @@ export default function SharedExpensesPage() {
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-4">
+              <div className="grid gap-3.5 sm:grid-cols-4">
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-medium text-slate-500">Bill Title</label>
+                  <label htmlFor="sh-title" className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+                    Bill Title
+                  </label>
                   <Input
+                    id="sh-title"
                     placeholder="Three Vada Pavs / Lunch"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
@@ -227,11 +230,15 @@ export default function SharedExpensesPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-500">Total Paid (₹)</label>
+                  <label htmlFor="sh-total" className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+                    Total Paid (₹)
+                  </label>
                   <Input
+                    id="sh-total"
                     type="number"
                     step="0.01"
                     min="0.01"
+                    className="font-mono-num"
                     value={totalAmount}
                     onChange={(e) => setTotalAmount(e.target.value)}
                     disabled={splitMethod === "ITEMIZED"}
@@ -239,8 +246,10 @@ export default function SharedExpensesPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-500">Paid From</label>
-                  <Select value={chosenAccount} onChange={(e) => setAccountId(e.target.value)}>
+                  <label htmlFor="sh-acct" className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+                    Paid From
+                  </label>
+                  <Select id="sh-acct" value={chosenAccount} onChange={(e) => setAccountId(e.target.value)}>
                     {(data?.accounts ?? []).map((a) => (
                       <option key={a.id} value={a.id}>
                         {a.name}
@@ -250,10 +259,10 @@ export default function SharedExpensesPage() {
                 </div>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-3.5 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-500">Split Method</label>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="mb-1 text-xs font-medium text-[var(--ink-secondary)]">Split Method</div>
+                  <div className="flex flex-wrap gap-1.5">
                     {(["EQUAL", "CUSTOM", "PERCENTAGE", "ITEMIZED"] as const).map((m) => (
                       <Button
                         key={m}
@@ -268,8 +277,10 @@ export default function SharedExpensesPage() {
                   </div>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-500">Category</label>
-                  <Select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+                  <label htmlFor="sh-cat" className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+                    Category
+                  </label>
+                  <Select id="sh-cat" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
                     <option value="">Shared Purchase</option>
                     {(data?.categories ?? []).map((c) => (
                       <option key={c.id} value={c.id}>
@@ -281,9 +292,9 @@ export default function SharedExpensesPage() {
               </div>
 
               {splitMethod !== "ITEMIZED" ? (
-                <div className="space-y-3 rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+                <div className="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-4">
                   <div className="flex items-center justify-between">
-                    <label className="flex items-center gap-2 text-sm font-medium">
+                    <label className="flex items-center gap-2 text-sm font-medium text-[var(--ink)] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={includeSelf}
@@ -295,7 +306,7 @@ export default function SharedExpensesPage() {
                       <Input
                         type="number"
                         step="0.01"
-                        className="w-32"
+                        className="w-32 font-mono-num"
                         placeholder="Your ₹"
                         value={userCustomShare}
                         onChange={(e) => setUserCustomShare(e.target.value)}
@@ -305,7 +316,7 @@ export default function SharedExpensesPage() {
                       <Input
                         type="number"
                         step="0.01"
-                        className="w-28"
+                        className="w-28 font-mono-num"
                         placeholder="Your %"
                         value={customShares.SELF ?? ""}
                         onChange={(e) =>
@@ -315,9 +326,9 @@ export default function SharedExpensesPage() {
                     )}
                   </div>
 
-                  <div className="text-xs font-medium text-slate-500">Select Friends</div>
+                  <div className="text-xs font-medium text-[var(--ink-muted)]">Select Friends</div>
                   {activeFriends.length === 0 ? (
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-[var(--ink-muted)]">
                       Add friends in Friends & Dues first before splitting a bill.
                     </p>
                   ) : (
@@ -327,9 +338,9 @@ export default function SharedExpensesPage() {
                         return (
                           <div
                             key={f.id}
-                            className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-800"
+                            className="flex items-center justify-between rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
                           >
-                            <label className="flex items-center gap-2">
+                            <label className="flex items-center gap-2 cursor-pointer">
                               <input
                                 type="checkbox"
                                 checked={checked}
@@ -341,7 +352,7 @@ export default function SharedExpensesPage() {
                               <Input
                                 type="number"
                                 step="0.01"
-                                className="w-28"
+                                className="w-28 font-mono-num"
                                 placeholder={splitMethod === "PERCENTAGE" ? "%" : "₹"}
                                 value={customShares[f.id] ?? ""}
                                 onChange={(e) =>
@@ -359,9 +370,9 @@ export default function SharedExpensesPage() {
                   )}
                 </div>
               ) : (
-                <div className="space-y-2 rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+                <div className="space-y-2.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-slate-500">Line Items</span>
+                    <span className="text-xs font-medium text-[var(--ink-muted)]">Line Items</span>
                     <Button
                       type="button"
                       size="sm"
@@ -370,7 +381,7 @@ export default function SharedExpensesPage() {
                         setItems((prev) => [...prev, { label: "", amount: "0.00", assignee: "SELF" }])
                       }
                     >
-                      <Plus className="h-3.5 w-3.5" /> Add Item
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Add Item
                     </Button>
                   </div>
                   {items.map((it, idx) => (
@@ -387,6 +398,7 @@ export default function SharedExpensesPage() {
                       <Input
                         type="number"
                         step="0.01"
+                        className="font-mono-num"
                         placeholder="₹"
                         value={it.amount}
                         onChange={(e) =>
@@ -413,9 +425,10 @@ export default function SharedExpensesPage() {
                       <Button
                         type="button"
                         variant="ghost"
+                        aria-label="Remove item"
                         onClick={() => setItems((prev) => prev.filter((_, i) => i !== idx))}
                       >
-                        <Trash2 className="h-4 w-4 text-rose-500" />
+                        <Trash2 className="h-4 w-4 text-[var(--negative)]" aria-hidden="true" />
                       </Button>
                     </div>
                   ))}
@@ -423,43 +436,47 @@ export default function SharedExpensesPage() {
               )}
 
               {preview && (
-                <div className="rounded-xl bg-teal-50 px-4 py-3 text-xs text-teal-900 dark:bg-teal-950/40 dark:text-teal-200">
-                  <strong>Preview:</strong> Personal expense {formatINR(preview.userShare)} · Friend receivables{" "}
-                  {formatINR(addMoney(...preview.splits.map((s) => s.owed_amount)))}
+                <div className="rounded-lg border border-[var(--brand)]/25 bg-[var(--brand-soft)] px-4 py-2.5 text-xs text-[var(--brand)]">
+                  <span className="font-semibold">Split Preview:</span> Personal expense{" "}
+                  <span className="font-mono-num font-semibold">{formatINR(preview.userShare)}</span> · Friend receivables{" "}
+                  <span className="font-mono-num font-semibold">
+                    {formatINR(addMoney(...preview.splits.map((s) => s.owed_amount)))}
+                  </span>
                 </div>
               )}
 
               <Button type="submit" disabled={submitting || !preview}>
-                {submitting ? "Saving..." : "Post Shared Expense"}
+                {submitting ? "Posting…" : "Post Shared Expense"}
               </Button>
             </form>
-          </Card>
+          </Panel>
         )}
 
-        <Card>
-          <h2 className="mb-3 font-semibold">Shared Bills History</h2>
+        <Panel className="overflow-hidden">
+          <div className="border-b border-[var(--border)] px-5 py-3.5">
+            <h2 className="text-sm font-semibold text-[var(--ink)]">Shared Bills History</h2>
+          </div>
           {sharedList.length === 0 ? (
-            <p className="text-sm text-slate-500">No shared bills yet.</p>
+            <div className="px-5 py-8 text-center text-xs text-[var(--ink-muted)]">
+              No shared bills yet.
+            </div>
           ) : (
-            <div className="space-y-3">
+            <div className="divide-y divide-[var(--border)]">
               {sharedList.map((bill) => (
-                <div
-                  key={bill.id}
-                  className="rounded-xl border border-slate-200 p-4 dark:border-slate-800"
-                >
+                <div key={bill.id} className="p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <div className="font-semibold">{bill.title}</div>
-                      <div className="text-xs text-slate-500">
+                      <div className="font-medium text-[var(--ink)]">{bill.title}</div>
+                      <div className="text-xs text-[var(--ink-muted)]">
                         {formatDateIN(bill.occurred_at)} · {bill.split_method} · Your share{" "}
-                        {formatINR(bill.user_share_amount)}
+                        <span className="font-mono-num">{formatINR(bill.user_share_amount)}</span>
                       </div>
                     </div>
-                    <div className="text-lg font-bold tabular-nums">
+                    <div className="font-mono-num text-base font-semibold text-[var(--ink)]">
                       {formatINR(bill.total_amount)}
                     </div>
                   </div>
-                  <div className="mt-3 flex flex-wrap gap-2">
+                  <div className="mt-3 flex flex-wrap gap-1.5">
                     {bill.expense_splits.map((sp) => {
                       const rem =
                         Number(sp.owed_amount) -
@@ -486,7 +503,7 @@ export default function SharedExpensesPage() {
               ))}
             </div>
           )}
-        </Card>
+        </Panel>
       </div>
     </AppShell>
   );

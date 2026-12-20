@@ -2,9 +2,9 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Archive, UserPlus, Users } from "lucide-react";
+import { Archive, ArrowUpRight, UserPlus } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
-import { Badge, Button, Card, Input } from "@/components/ui/primitives";
+import { Badge, Button, Input, Panel, SectionHeader } from "@/components/ui/primitives";
 import { addMoney, formatDateIN, formatINR } from "@/lib/money";
 import { useFinanceData } from "@/lib/use-finance-data";
 
@@ -54,142 +54,160 @@ export default function FriendsPage() {
   return (
     <AppShell
       title="Friends & Dues"
-      subtitle="Internal receivable tracking — repayments never inflate personal income"
+      subtitle="Internal receivable tracking — repayments settle dues without inflating income"
       isReadOnly={data?.isReadOnly}
       isOffline={isOffline}
       cachedAt={cachedAt}
       pendingSmsCount={data?.pendingSmsCount ?? 0}
     >
       <div className="space-y-6">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Card>
-            <div className="text-xs text-slate-500">Outstanding Receivables</div>
-            <div className="mt-1 text-2xl font-bold tabular-nums text-amber-600">
+        <Panel className="grid divide-y divide-[var(--border)] sm:grid-cols-2 sm:divide-x lg:grid-cols-4 lg:divide-y-0">
+          <div className="p-4">
+            <div className="text-xs text-[var(--ink-muted)]">Outstanding Receivables</div>
+            <div className="mt-1 font-mono-num text-2xl font-semibold text-[var(--warning)]">
               {formatINR(totalOutstanding)}
             </div>
-          </Card>
-          <Card>
-            <div className="text-xs text-slate-500">Total Shared (All Time)</div>
-            <div className="mt-1 text-2xl font-bold tabular-nums">{formatINR(totalOwed)}</div>
-          </Card>
-          <Card>
-            <div className="text-xs text-slate-500">Total Collected</div>
-            <div className="mt-1 text-2xl font-bold tabular-nums text-emerald-600">
+          </div>
+          <div className="p-4">
+            <div className="text-xs text-[var(--ink-muted)]">Total Shared (All Time)</div>
+            <div className="mt-1 font-mono-num text-2xl font-semibold text-[var(--ink)]">
+              {formatINR(totalOwed)}
+            </div>
+          </div>
+          <div className="p-4">
+            <div className="text-xs text-[var(--ink-muted)]">Total Collected</div>
+            <div className="mt-1 font-mono-num text-2xl font-semibold text-[var(--positive)]">
               {formatINR(totalRepaid)}
             </div>
-          </Card>
-          <Card>
-            <div className="text-xs text-slate-500">Written-Off Debts</div>
-            <div className="mt-1 text-2xl font-bold tabular-nums text-slate-500">
+          </div>
+          <div className="p-4">
+            <div className="text-xs text-[var(--ink-muted)]">Written-Off Debts</div>
+            <div className="mt-1 font-mono-num text-2xl font-semibold text-[var(--ink-muted)]">
               {formatINR(totalWrittenOff)}
             </div>
-          </Card>
-        </div>
+          </div>
+        </Panel>
 
         {!data?.isReadOnly && (
-          <Card>
-            <div className="mb-3 flex items-center gap-2 font-semibold">
-              <UserPlus className="h-4 w-4 text-teal-600" />
-              Add Friend
-            </div>
-            {msg && <p className="mb-3 text-sm text-teal-700 dark:text-teal-300">{msg}</p>}
+          <Panel className="p-5">
+            <SectionHeader
+              title="Add Friend"
+              action={<UserPlus className="h-4 w-4 text-[var(--brand)]" aria-hidden="true" />}
+            />
+            {msg && (
+              <p role="status" className="mb-3 text-xs font-medium text-[var(--brand)]">
+                {msg}
+              </p>
+            )}
             <form onSubmit={handleAddFriend} className="grid gap-3 sm:grid-cols-4">
               <Input
+                aria-label="Friend name"
                 placeholder="Friend name (e.g. Swapnil)"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
               />
               <Input
+                aria-label="UPI VPA"
                 placeholder="UPI VPA (for SMS matching)"
                 value={upiVpa}
                 onChange={(e) => setUpiVpa(e.target.value)}
               />
               <Input
+                aria-label="Phone number"
                 placeholder="Phone (optional)"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
               />
               <Button type="submit" disabled={submitting}>
-                {submitting ? "Adding..." : "Add Friend"}
+                {submitting ? "Adding…" : "Add Friend"}
               </Button>
             </form>
-          </Card>
+          </Panel>
         )}
 
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <Panel className="overflow-hidden">
+          <div className="border-b border-[var(--border)] px-5 py-3.5">
+            <h2 className="text-sm font-semibold text-[var(--ink)]">
+              Friends Ledger ({friends.length})
+            </h2>
+          </div>
           {friends.length === 0 ? (
-            <Card className="md:col-span-2 lg:col-span-3">
-              <p className="text-sm text-slate-500">No friends added yet.</p>
-            </Card>
+            <div className="px-5 py-8 text-center text-xs text-[var(--ink-muted)]">
+              No friends added yet.
+            </div>
           ) : (
-            friends.map((f) => (
-              <Card key={f.id} className="flex flex-col justify-between">
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <Link
-                        href={`/friends/${f.id}`}
-                        className="text-lg font-semibold hover:text-teal-700 dark:hover:text-teal-400"
-                      >
-                        {f.name}
-                      </Link>
-                      <div className="text-xs text-slate-500">
-                        {f.upi_vpa || "No UPI VPA"}
-                      </div>
-                    </div>
-                    {f.is_archived ? (
-                      <Badge tone="neutral">Archived</Badge>
-                    ) : Number(f.outstanding) > 0 ? (
-                      <Badge tone="amber">{f.unpaidBillsCount} unpaid</Badge>
-                    ) : (
-                      <Badge tone="emerald">Settled</Badge>
-                    )}
-                  </div>
-
-                  <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
-                    <div className="rounded-lg bg-slate-50 p-2 dark:bg-slate-800/60">
-                      <div className="text-slate-500">Outstanding</div>
-                      <div className="mt-0.5 text-sm font-bold tabular-nums text-amber-600">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-[var(--border)] bg-[var(--bg)] text-[11px] font-medium uppercase tracking-wider text-[var(--ink-muted)]">
+                  <tr>
+                    <th className="px-4 py-3">Friend</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3 text-right">Outstanding</th>
+                    <th className="px-4 py-3 text-right">Repaid</th>
+                    <th className="px-4 py-3">Oldest Unpaid</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border)]">
+                  {friends.map((f) => (
+                    <tr key={f.id} className="transition-colors hover:bg-[var(--surface-hover)]">
+                      <td className="px-4 py-3">
+                        <Link
+                          href={`/friends/${f.id}`}
+                          className="font-medium text-[var(--ink)] hover:text-[var(--brand)]"
+                        >
+                          {f.name}
+                        </Link>
+                        <div className="font-mono-num text-xs text-[var(--ink-muted)]">
+                          {f.upi_vpa || "No UPI VPA"}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        {f.is_archived ? (
+                          <Badge tone="neutral">Archived</Badge>
+                        ) : Number(f.outstanding) > 0 ? (
+                          <Badge tone="amber">{f.unpaidBillsCount} unpaid</Badge>
+                        ) : (
+                          <Badge tone="emerald">Settled</Badge>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono-num font-semibold text-[var(--warning)]">
                         {formatINR(f.outstanding)}
-                      </div>
-                    </div>
-                    <div className="rounded-lg bg-slate-50 p-2 dark:bg-slate-800/60">
-                      <div className="text-slate-500">Repaid</div>
-                      <div className="mt-0.5 text-sm font-bold tabular-nums text-emerald-600">
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono-num text-[var(--positive)]">
                         {formatINR(f.totalRepaid)}
-                      </div>
-                    </div>
-                  </div>
-
-                  {f.oldestUnpaidDate && (
-                    <div className="mt-2 text-xs text-slate-500">
-                      Oldest unpaid bill: {formatDateIN(f.oldestUnpaidDate)}
-                    </div>
-                  )}
-                </div>
-
-                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
-                  <Link href={`/friends/${f.id}`}>
-                    <Button size="sm" variant="outline">
-                      <Users className="h-3.5 w-3.5" /> Open Ledger
-                    </Button>
-                  </Link>
-                  {!data?.isReadOnly && !f.is_archived && (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => handleArchive(f.id)}
-                      title="Archive or remove friend"
-                    >
-                      <Archive className="h-3.5 w-3.5 text-slate-400" />
-                    </Button>
-                  )}
-                </div>
-              </Card>
-            ))
+                      </td>
+                      <td className="px-4 py-3 text-xs text-[var(--ink-muted)]">
+                        {f.oldestUnpaidDate ? formatDateIN(f.oldestUnpaidDate) : "—"}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="inline-flex items-center gap-1">
+                          <Link href={`/friends/${f.id}`}>
+                            <Button size="sm" variant="outline">
+                              Ledger <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                            </Button>
+                          </Link>
+                          {!data?.isReadOnly && !f.is_archived && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleArchive(f.id)}
+                              aria-label={`Archive ${f.name}`}
+                              title="Archive or remove friend"
+                            >
+                              <Archive className="h-3.5 w-3.5 text-[var(--ink-muted)]" aria-hidden="true" />
+                            </Button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
-        </div>
+        </Panel>
       </div>
     </AppShell>
   );

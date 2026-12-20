@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
-import { Badge, Button, Card, Input, Select } from "@/components/ui/primitives";
+import { Badge, Button, Input, Panel, SectionHeader, Select } from "@/components/ui/primitives";
 import { addMoney, formatDateIN, formatINR, subMoney } from "@/lib/money";
 import { useFinanceData } from "@/lib/use-finance-data";
 
@@ -124,47 +124,57 @@ export default function FriendProfilePage() {
     >
       {detail ? (
         <div className="space-y-6">
-          <div className="grid gap-4 sm:grid-cols-4">
-            <Card>
-              <div className="text-xs text-slate-500">Current Outstanding</div>
-              <div className="mt-1 text-2xl font-bold tabular-nums text-amber-600">
+          <Panel className="grid divide-y divide-[var(--border)] sm:grid-cols-2 sm:divide-x lg:grid-cols-4 lg:divide-y-0">
+            <div className="p-4">
+              <div className="text-xs text-[var(--ink-muted)]">Current Outstanding</div>
+              <div className="mt-1 font-mono-num text-2xl font-semibold text-[var(--warning)]">
                 {formatINR(outstanding)}
               </div>
-            </Card>
-            <Card>
-              <div className="text-xs text-slate-500">Total Shared</div>
-              <div className="mt-1 text-2xl font-bold tabular-nums">{formatINR(totalOwed)}</div>
-            </Card>
-            <Card>
-              <div className="text-xs text-slate-500">Amount Repaid</div>
-              <div className="mt-1 text-2xl font-bold tabular-nums text-emerald-600">
+            </div>
+            <div className="p-4">
+              <div className="text-xs text-[var(--ink-muted)]">Total Shared</div>
+              <div className="mt-1 font-mono-num text-2xl font-semibold text-[var(--ink)]">
+                {formatINR(totalOwed)}
+              </div>
+            </div>
+            <div className="p-4">
+              <div className="text-xs text-[var(--ink-muted)]">Amount Repaid</div>
+              <div className="mt-1 font-mono-num text-2xl font-semibold text-[var(--positive)]">
                 {formatINR(totalPaid)}
               </div>
-            </Card>
-            <Card>
-              <div className="text-xs text-slate-500">Written Off</div>
-              <div className="mt-1 text-2xl font-bold tabular-nums text-slate-500">
+            </div>
+            <div className="p-4">
+              <div className="text-xs text-[var(--ink-muted)]">Written Off</div>
+              <div className="mt-1 font-mono-num text-2xl font-semibold text-[var(--ink-muted)]">
                 {formatINR(totalWo)}
               </div>
-            </Card>
-          </div>
+            </div>
+          </Panel>
 
           {msg && (
-            <Card className={msg.type === "ok" ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-rose-300 bg-rose-50 text-rose-900"}>
+            <div
+              role="status"
+              className={`rounded-lg border px-4 py-2.5 text-xs ${
+                msg.type === "ok"
+                  ? "border-[var(--positive)]/30 bg-[var(--positive-soft)] text-[var(--positive)]"
+                  : "border-[var(--negative)]/30 bg-[var(--negative-soft)] text-[var(--negative)]"
+              }`}
+            >
               {msg.text}
-            </Card>
+            </div>
           )}
 
           {!dash?.isReadOnly && Number(outstanding) > 0 && (
             <div className="grid gap-6 lg:grid-cols-2">
-              <Card>
-                <h2 className="mb-3 font-semibold">Record Repayment</h2>
+              <Panel className="p-5">
+                <SectionHeader title="Record Repayment" />
                 <form onSubmit={handleRepayment} className="space-y-3">
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Input
                       type="number"
                       step="0.01"
                       min="0.01"
+                      className="font-mono-num"
                       placeholder="Amount received (₹)"
                       value={repayAmount}
                       onChange={(e) => setRepayAmount(e.target.value)}
@@ -184,22 +194,22 @@ export default function FriendProfilePage() {
                     onChange={(e) => setRepayNotes(e.target.value)}
                   />
                   {unpaidSplits.length > 0 && (
-                    <div className="space-y-2 rounded-xl border border-slate-200 p-3 text-xs dark:border-slate-800">
-                      <div className="font-medium text-slate-500">
-                        Optional Manual Bill Allocation (leave blank for oldest-first FIFO):
+                    <div className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-3 text-xs">
+                      <div className="font-medium text-[var(--ink-muted)]">
+                        Optional Manual Bill Allocation (blank = oldest-first FIFO):
                       </div>
                       {unpaidSplits.map((sp) => {
                         const rem = subMoney(sp.owed_amount, addMoney(sp.paid_amount, sp.written_off_amount));
                         return (
                           <div key={sp.id} className="flex items-center justify-between gap-2">
                             <span>
-                              {sp.shared_expenses?.title ?? "Bill"} (Rem {formatINR(rem)})
+                              {sp.shared_expenses?.title ?? "Bill"} (Left {formatINR(rem)})
                             </span>
                             <Input
                               type="number"
                               step="0.01"
                               min="0"
-                              className="w-28"
+                              className="w-28 font-mono-num"
                               placeholder="0.00"
                               value={manualAlloc[sp.id] ?? ""}
                               onChange={(e) =>
@@ -213,18 +223,19 @@ export default function FriendProfilePage() {
                   )}
                   <Button type="submit">Record Repayment</Button>
                 </form>
-              </Card>
+              </Panel>
 
-              <Card>
-                <h2 className="mb-3 font-semibold">Write Off Debt (Forgive)</h2>
-                <p className="mb-3 text-xs text-slate-500">
-                  Reduces receivable without recording received cash or income.
-                </p>
+              <Panel className="p-5">
+                <SectionHeader
+                  title="Write Off Debt (Forgive)"
+                  description="Reduces receivable without recording received cash or income"
+                />
                 <form onSubmit={handleWriteOff} className="space-y-3">
                   <Input
                     type="number"
                     step="0.01"
                     min="0.01"
+                    className="font-mono-num"
                     placeholder="Write-off amount (₹)"
                     value={woAmount}
                     onChange={(e) => setWoAmount(e.target.value)}
@@ -240,64 +251,72 @@ export default function FriendProfilePage() {
                     Confirm Debt Write-Off
                   </Button>
                 </form>
-              </Card>
+              </Panel>
             </div>
           )}
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <Card>
-              <h2 className="mb-3 font-semibold">Shared Purchase History</h2>
-              <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            <Panel className="overflow-hidden">
+              <div className="border-b border-[var(--border)] px-5 py-3.5">
+                <h2 className="text-sm font-semibold text-[var(--ink)]">Shared Purchase History</h2>
+              </div>
+              <div className="divide-y divide-[var(--border)]">
                 {detail.splits.map((sp) => {
                   const rem = subMoney(sp.owed_amount, addMoney(sp.paid_amount, sp.written_off_amount));
                   return (
-                    <div key={sp.id} className="flex items-center justify-between py-2.5 text-sm">
+                    <div key={sp.id} className="flex items-center justify-between px-5 py-3 text-sm">
                       <div>
-                        <div className="font-medium">{sp.shared_expenses?.title ?? "Shared Expense"}</div>
-                        <div className="text-xs text-slate-500">
-                          {sp.shared_expenses?.occurred_at
-                            ? formatDateIN(sp.shared_expenses.occurred_at)
-                            : ""}
+                        <div className="font-medium text-[var(--ink)]">
+                          {sp.shared_expenses?.title ?? "Shared Expense"}
+                        </div>
+                        <div className="text-xs text-[var(--ink-muted)]">
+                          {sp.shared_expenses?.occurred_at ? formatDateIN(sp.shared_expenses.occurred_at) : ""}
                           {" · "}Paid {formatINR(sp.paid_amount)} · Left {formatINR(rem)}
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="font-semibold tabular-nums">{formatINR(sp.owed_amount)}</div>
+                        <div className="font-mono-num font-semibold text-[var(--ink)]">
+                          {formatINR(sp.owed_amount)}
+                        </div>
                         <Badge tone={sp.status === "SETTLED" ? "emerald" : "amber"}>{sp.status}</Badge>
                       </div>
                     </div>
                   );
                 })}
               </div>
-            </Card>
+            </Panel>
 
-            <Card>
-              <h2 className="mb-3 font-semibold">Repayment History</h2>
+            <Panel className="overflow-hidden">
+              <div className="border-b border-[var(--border)] px-5 py-3.5">
+                <h2 className="text-sm font-semibold text-[var(--ink)]">Repayment History</h2>
+              </div>
               {detail.repayments.length === 0 ? (
-                <p className="text-sm text-slate-500">No repayments recorded yet.</p>
+                <div className="px-5 py-8 text-center text-xs text-[var(--ink-muted)]">
+                  No repayments recorded yet.
+                </div>
               ) : (
-                <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                <div className="divide-y divide-[var(--border)]">
                   {detail.repayments.map((rep) => (
-                    <div key={rep.id} className="flex items-center justify-between py-2.5 text-sm">
+                    <div key={rep.id} className="flex items-center justify-between px-5 py-3 text-sm">
                       <div>
-                        <div className="font-medium">{rep.accounts?.name ?? "Account"}</div>
-                        <div className="text-xs text-slate-500">
+                        <div className="font-medium text-[var(--ink)]">{rep.accounts?.name ?? "Account"}</div>
+                        <div className="text-xs text-[var(--ink-muted)]">
                           {formatDateIN(rep.received_at)}
                           {rep.notes ? ` · ${rep.notes}` : ""}
                         </div>
                       </div>
-                      <div className="font-semibold tabular-nums text-emerald-600">
+                      <div className="font-mono-num font-semibold text-[var(--positive)]">
                         +{formatINR(rep.amount)}
                       </div>
                     </div>
                   ))}
                 </div>
               )}
-            </Card>
+            </Panel>
           </div>
         </div>
       ) : (
-        <Card className="h-40 animate-pulse" />
+        <div className="h-44 animate-pulse rounded-xl border border-[var(--border)] bg-[var(--surface)]" />
       )}
     </AppShell>
   );

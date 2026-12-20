@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Download, FileSpreadsheet } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
-import { Button, Card, Input } from "@/components/ui/primitives";
+import { Button, Input, Panel, SectionHeader } from "@/components/ui/primitives";
 import { downloadAnalyticsPdf, downloadTransactionsCsv, type ExportTxnRow } from "@/lib/export";
 import { formatDateIN, formatINR } from "@/lib/money";
 import { useFinanceData } from "@/lib/use-finance-data";
@@ -77,14 +77,14 @@ export default function AnalyticsPage() {
   return (
     <AppShell
       title="Analytics & Reports"
-      subtitle="Ledger-reconciled expenditure, income, family-funded split, heatmap & exports"
+      subtitle="Ledger-reconciled expenditure, income, family-funded separation, heatmap & exports"
       isReadOnly={dash?.isReadOnly}
       isOffline={isOffline}
       cachedAt={cachedAt}
       actions={
         <>
           <Button variant="outline" size="sm" onClick={() => downloadTransactionsCsv(txns)} disabled={txns.length === 0}>
-            <FileSpreadsheet className="h-4 w-4" /> Export CSV
+            <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" /> Export CSV
           </Button>
           <Button
             variant="outline"
@@ -100,15 +100,15 @@ export default function AnalyticsPage() {
             }
             disabled={txns.length === 0}
           >
-            <Download className="h-4 w-4" /> Export PDF
+            <Download className="h-3.5 w-3.5" aria-hidden="true" /> Export PDF
           </Button>
         </>
       }
     >
       <div className="space-y-6">
-        <Card>
+        <Panel className="p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {(["DAILY", "WEEKLY", "MONTHLY", "YEARLY"] as const).map((g) => (
                 <Button
                   key={g}
@@ -120,136 +120,143 @@ export default function AnalyticsPage() {
                 </Button>
               ))}
             </div>
-            <div className="flex items-center gap-2">
-              <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-40" />
-              <span className="text-xs text-slate-500">to</span>
-              <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-40" />
+            <div className="flex flex-wrap items-center gap-2">
+              <Input aria-label="Start date" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-40" />
+              <span className="text-xs text-[var(--ink-muted)]">to</span>
+              <Input aria-label="End date" type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-40" />
             </div>
           </div>
-        </Card>
+        </Panel>
 
         {analytics && (
           <>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-              <Card>
-                <div className="text-xs text-slate-500">Ledger Income</div>
-                <div className="mt-1 text-xl font-bold tabular-nums text-emerald-600">
+            <Panel className="grid divide-y divide-[var(--border)] sm:grid-cols-2 sm:divide-x lg:grid-cols-5 lg:divide-y-0">
+              <div className="p-4">
+                <div className="text-xs text-[var(--ink-muted)]">Ledger Income</div>
+                <div className="mt-1 font-mono-num text-xl font-semibold text-[var(--positive)]">
                   {formatINR(analytics.ledgerTotals.income)}
                 </div>
-              </Card>
-              <Card>
-                <div className="text-xs text-slate-500">Personal Spending</div>
-                <div className="mt-1 text-xl font-bold tabular-nums text-rose-600">
+              </div>
+              <div className="p-4">
+                <div className="text-xs text-[var(--ink-muted)]">Personal Spending</div>
+                <div className="mt-1 font-mono-num text-xl font-semibold text-[var(--negative)]">
                   {formatINR(analytics.ledgerTotals.personalSpending)}
                 </div>
-              </Card>
-              <Card>
-                <div className="text-xs text-slate-500">Family-Funded</div>
-                <div className="mt-1 text-xl font-bold tabular-nums text-blue-600">
+              </div>
+              <div className="p-4">
+                <div className="text-xs text-[var(--ink-muted)]">Family-Funded</div>
+                <div className="mt-1 font-mono-num text-xl font-semibold text-[var(--transfer)]">
                   {formatINR(analytics.ledgerTotals.familyFundedSpending)}
                 </div>
-              </Card>
-              <Card>
-                <div className="text-xs text-slate-500">Open Receivables</div>
-                <div className="mt-1 text-xl font-bold tabular-nums text-amber-600">
+              </div>
+              <div className="p-4">
+                <div className="text-xs text-[var(--ink-muted)]">Open Receivables</div>
+                <div className="mt-1 font-mono-num text-xl font-semibold text-[var(--warning)]">
                   {formatINR(analytics.ledgerTotals.outstandingReceivables)}
                 </div>
-              </Card>
-              <Card>
-                <div className="text-xs text-slate-500">Debt Written Off</div>
-                <div className="mt-1 text-xl font-bold tabular-nums text-slate-500">
+              </div>
+              <div className="p-4">
+                <div className="text-xs text-[var(--ink-muted)]">Debt Written Off</div>
+                <div className="mt-1 font-mono-num text-xl font-semibold text-[var(--ink-muted)]">
                   {formatINR(analytics.ledgerTotals.writtenOffDebt)}
                 </div>
-              </Card>
-            </div>
+              </div>
+            </Panel>
 
             <div className="grid gap-6 lg:grid-cols-2">
-              <Card>
-                <h2 className="mb-3 font-semibold">{granularity} Expenditure & Income</h2>
+              <Panel className="p-5">
+                <SectionHeader title={`${granularity} Expenditure & Income`} />
                 {series.length === 0 ? (
-                  <p className="text-sm text-slate-500">No data in selected range.</p>
+                  <p className="text-xs text-[var(--ink-muted)]">No data in selected range.</p>
                 ) : (
-                  <div className="space-y-3">
+                  <div className="space-y-2.5">
                     {series.map((row) => (
-                      <div key={row.label} className="rounded-xl border border-slate-100 p-3 text-xs dark:border-slate-800">
-                        <div className="flex justify-between font-medium">
-                          <span>{granularity === "DAILY" ? formatDateIN(row.label) : row.label}</span>
-                          <span className="tabular-nums">
-                            In {formatINR(row.income)} · Personal {formatINR(row.personal)} · Family {formatINR(row.family)}
+                      <div key={row.label} className="rounded-lg border border-[var(--border)] bg-[var(--bg)] p-3 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-mono-num font-semibold text-[var(--ink)]">
+                            {granularity === "DAILY" ? formatDateIN(row.label) : row.label}
+                          </span>
+                          <span className="font-mono-num text-[var(--ink-secondary)]">
+                            In {formatINR(row.income)} · Pers {formatINR(row.personal)} · Fam {formatINR(row.family)}
                           </span>
                         </div>
                       </div>
                     ))}
                   </div>
                 )}
-              </Card>
+              </Panel>
 
-              <Card>
-                <h2 className="mb-3 font-semibold">Spending Heatmap (Recent Days)</h2>
+              <Panel className="p-5">
+                <SectionHeader title="Spending Heatmap (Recent Days)" />
                 {analytics.daily.length === 0 ? (
-                  <p className="text-sm text-slate-500">No spending days recorded yet.</p>
+                  <p className="text-xs text-[var(--ink-muted)]">No spending days recorded yet.</p>
                 ) : (
                   <div className="grid grid-cols-7 gap-2">
                     {analytics.daily.slice(-28).map((d) => {
                       const amt = Number(d.personal) + Number(d.familyFunded);
                       const intensity =
                         amt === 0
-                          ? "bg-slate-100 dark:bg-slate-800"
+                          ? "bg-[var(--surface-subtle)] text-[var(--ink-muted)]"
                           : amt < 100
-                            ? "bg-teal-200 dark:bg-teal-900"
+                            ? "bg-[var(--brand-soft)] text-[var(--brand)]"
                             : amt < 500
-                              ? "bg-teal-400 dark:bg-teal-700"
-                              : "bg-teal-700 text-white dark:bg-teal-500";
+                              ? "bg-[var(--brand)]/70 text-white"
+                              : "bg-[var(--brand)] text-white";
                       return (
                         <div
                           key={d.date}
                           title={`${formatDateIN(d.date)}: ${formatINR(amt)}`}
-                          className={`flex h-12 flex-col items-center justify-center rounded-lg p-1 text-[10px] ${intensity}`}
+                          className={`flex h-12 flex-col items-center justify-center rounded-lg border border-[var(--border)] p-1 text-[10px] ${intensity}`}
                         >
-                          <span className="font-semibold">{d.date.slice(8)}</span>
-                          <span className="truncate tabular-nums">₹{Math.round(amt)}</span>
+                          <span className="font-mono-num font-semibold">{d.date.slice(8)}</span>
+                          <span className="truncate font-mono-num">₹{Math.round(amt)}</span>
                         </div>
                       );
                     })}
                   </div>
                 )}
-              </Card>
+              </Panel>
             </div>
 
             <div className="grid gap-6 lg:grid-cols-2">
-              <Card>
-                <h2 className="mb-3 font-semibold">Top Categories</h2>
+              <Panel className="overflow-hidden">
+                <div className="border-b border-[var(--border)] px-5 py-3.5">
+                  <h2 className="text-sm font-semibold text-[var(--ink)]">Top Categories</h2>
+                </div>
                 {analytics.categories.length === 0 ? (
-                  <p className="text-sm text-slate-500">No category breakdown yet.</p>
+                  <div className="px-5 py-6 text-xs text-[var(--ink-muted)]">No category breakdown yet.</div>
                 ) : (
-                  <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                  <div className="divide-y divide-[var(--border)]">
                     {analytics.categories.map((c) => (
-                      <div key={c.name} className="flex items-center justify-between py-2 text-sm">
-                        <span>{c.name}</span>
-                        <span className="tabular-nums font-medium">
-                          {formatINR(c.total)} (Personal {formatINR(c.personal)})
+                      <div key={c.name} className="flex items-center justify-between px-5 py-3 text-sm">
+                        <span className="font-medium text-[var(--ink)]">{c.name}</span>
+                        <span className="font-mono-num text-xs text-[var(--ink-secondary)]">
+                          <strong className="text-sm text-[var(--ink)]">{formatINR(c.total)}</strong> (Personal{" "}
+                          {formatINR(c.personal)})
                         </span>
                       </div>
                     ))}
                   </div>
                 )}
-              </Card>
+              </Panel>
 
-              <Card>
-                <h2 className="mb-3 font-semibold">Top Merchants / Descriptions</h2>
+              <Panel className="overflow-hidden">
+                <div className="border-b border-[var(--border)] px-5 py-3.5">
+                  <h2 className="text-sm font-semibold text-[var(--ink)]">Top Merchants / Descriptions</h2>
+                </div>
                 {analytics.topMerchants.length === 0 ? (
-                  <p className="text-sm text-slate-500">No merchant spending yet.</p>
+                  <div className="px-5 py-6 text-xs text-[var(--ink-muted)]">No merchant spending yet.</div>
                 ) : (
-                  <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                  <div className="divide-y divide-[var(--border)]">
                     {analytics.topMerchants.map((m) => (
-                      <div key={m.merchant} className="flex items-center justify-between py-2 text-sm">
-                        <span className="truncate pr-3">{m.merchant}</span>
-                        <span className="tabular-nums font-semibold">{formatINR(m.total)}</span>
+                      <div key={m.merchant} className="flex items-center justify-between px-5 py-3 text-sm">
+                        <span className="truncate pr-3 text-[var(--ink)]">{m.merchant}</span>
+                        <span className="font-mono-num font-semibold text-[var(--ink)]">{formatINR(m.total)}</span>
                       </div>
                     ))}
                   </div>
                 )}
-              </Card>
+              </Panel>
             </div>
           </>
         )}

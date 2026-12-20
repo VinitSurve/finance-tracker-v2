@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, MessageSquareText } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
-import { Badge, Button, Card, Input, Select } from "@/components/ui/primitives";
+import { Badge, Button, Input, Panel, SectionHeader, Select } from "@/components/ui/primitives";
 import { formatDateIN, formatINR, todayIST } from "@/lib/money";
 import { useFinanceData } from "@/lib/use-finance-data";
 
@@ -168,24 +168,25 @@ export default function ReconciliationPage() {
     >
       <div className="space-y-6">
         {msg && (
-          <Card className="border-teal-300 bg-teal-50 py-3 text-sm text-teal-900 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-200">
+          <div
+            role="status"
+            className="rounded-lg border border-[var(--brand)]/30 bg-[var(--brand-soft)] px-4 py-2.5 text-xs text-[var(--brand)]"
+          >
             {msg}
-          </Card>
+          </div>
         )}
 
-        {/* Pending SMS Queue */}
-        <Card>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="flex items-center gap-2 font-semibold">
-              <MessageSquareText className="h-4 w-4 text-teal-600" />
-              Pending Bank SMS Confirmation Queue ({pendingSms.length})
-            </h2>
-          </div>
+        <Panel className="p-5">
+          <SectionHeader
+            title={`Pending Bank SMS Confirmation Queue (${pendingSms.length})`}
+            action={<MessageSquareText className="h-4 w-4 text-[var(--brand)]" aria-hidden="true" />}
+          />
 
           {!dash?.isReadOnly && (
             <form onSubmit={handleImportSms} className="mb-4 flex flex-col gap-2 sm:flex-row">
               <Input
-                placeholder="Explicit SMS Share/Import fallback: paste a bank SMS notification to parse & queue..."
+                aria-label="Paste bank SMS message"
+                placeholder="Explicit SMS Share/Import fallback: paste a bank SMS notification to parse & queue…"
                 value={rawSmsImport}
                 onChange={(e) => setRawSmsImport(e.target.value)}
               />
@@ -196,33 +197,36 @@ export default function ReconciliationPage() {
           )}
 
           {pendingSms.length === 0 ? (
-            <p className="text-sm text-slate-500">No pending bank SMS events waiting for confirmation.</p>
+            <p className="text-xs text-[var(--ink-muted)]">
+              No pending bank SMS events waiting for confirmation.
+            </p>
           ) : (
             <div className="space-y-3">
               {pendingSms.map((ev) => (
                 <div
                   key={ev.id}
-                  className="rounded-xl border border-slate-200 p-4 text-sm dark:border-slate-800"
+                  className="rounded-lg border border-[var(--border)] bg-[var(--bg)] p-4 text-sm"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
+                    <div className="flex items-center gap-2">
                       <Badge tone={ev.direction === "CREDIT" ? "emerald" : "rose"}>
                         {ev.direction}
-                      </Badge>{" "}
-                      <span className="font-bold tabular-nums">
+                      </Badge>
+                      <span className="font-mono-num font-semibold text-[var(--ink)]">
                         {formatINR(ev.amount ?? "0")}
-                      </span>{" "}
-                      <span className="text-xs text-slate-500">
-                        {ev.merchant || ev.counterparty_vpa || ""} · Ref {ev.upi_ref ? `...${ev.upi_ref.slice(-4)}` : "N/A"}
+                      </span>
+                      <span className="text-xs text-[var(--ink-muted)]">
+                        {ev.merchant || ev.counterparty_vpa || ""} · Ref{" "}
+                        {ev.upi_ref ? `••${ev.upi_ref.slice(-4)}` : "N/A"}
                       </span>
                     </div>
-                    <span className="text-xs text-slate-400">
+                    <span className="text-xs text-[var(--ink-muted)]">
                       {ev.occurred_at ? formatDateIN(ev.occurred_at) : ""}
                     </span>
                   </div>
 
                   {ev.friends && (
-                    <div className="mt-2 rounded-lg bg-amber-50 px-3 py-1.5 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                    <div className="mt-2 rounded-md border border-[var(--warning)]/30 bg-[var(--warning-soft)] px-3 py-1.5 text-xs text-[var(--warning)]">
                       Suggested Friend Repayment Match: <strong>{ev.friends.name}</strong> (confirm explicitly below)
                     </div>
                   )}
@@ -230,6 +234,7 @@ export default function ReconciliationPage() {
                   {!dash?.isReadOnly && (
                     <div className="mt-3 grid gap-2 sm:grid-cols-4">
                       <Select
+                        aria-label="Classification"
                         value={
                           smsClassif[ev.id] ||
                           (ev.direction === "CREDIT"
@@ -259,6 +264,7 @@ export default function ReconciliationPage() {
                       </Select>
 
                       <Select
+                        aria-label="Category"
                         value={smsCategory[ev.id] || ""}
                         onChange={(e) =>
                           setSmsCategory((p) => ({ ...p, [ev.id]: e.target.value }))
@@ -275,6 +281,7 @@ export default function ReconciliationPage() {
                       {(smsClassif[ev.id] === "FRIEND_REPAYMENT" ||
                         (ev.direction === "CREDIT" && ev.suggested_friend_id)) && (
                         <Select
+                          aria-label="Friend"
                           value={smsFriend[ev.id] || ev.suggested_friend_id || ""}
                           onChange={(e) =>
                             setSmsFriend((p) => ({ ...p, [ev.id]: e.target.value }))
@@ -291,6 +298,7 @@ export default function ReconciliationPage() {
 
                       {smsClassif[ev.id] === "FUNDED_PURCHASE" && (
                         <Select
+                          aria-label="Funded by person"
                           value={smsPerson[ev.id] || dash?.people[0]?.id || ""}
                           onChange={(e) =>
                             setSmsPerson((p) => ({ ...p, [ev.id]: e.target.value }))
@@ -318,32 +326,33 @@ export default function ReconciliationPage() {
               ))}
             </div>
           )}
-        </Card>
+        </Panel>
 
-        {/* Daily Reconciliation Form */}
         {!dash?.isReadOnly && dash && (
-          <Card>
-            <div className="mb-3 flex items-center gap-2 font-semibold">
-              <CheckCircle2 className="h-4 w-4 text-teal-600" />
-              Daily 8:15 PM Reconciliation Check-In
-            </div>
+          <Panel className="p-5">
+            <SectionHeader
+              title="Daily 8:15 PM Reconciliation Check-In"
+              action={<CheckCircle2 className="h-4 w-4 text-[var(--brand)]" aria-hidden="true" />}
+            />
             <form onSubmit={handleCompleteReconciliation} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-500">
+                  <label htmlFor="rec-date" className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
                     Reconciliation Date
                   </label>
                   <Input
+                    id="rec-date"
                     type="date"
                     value={reconcileDate}
                     onChange={(e) => setReconcileDate(e.target.value)}
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-500">
+                  <label htmlFor="rec-other" className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
                     Did you make any other payments today?
                   </label>
                   <Select
+                    id="rec-other"
                     value={madeOther}
                     onChange={(e) => setMadeOther(e.target.value as "YES" | "NO" | "NOT_SURE")}
                   >
@@ -354,8 +363,8 @@ export default function ReconciliationPage() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-4 text-sm">
-                <label className="flex items-center gap-2">
+              <div className="flex flex-wrap gap-5 text-sm">
+                <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={cashRepay}
@@ -363,7 +372,7 @@ export default function ReconciliationPage() {
                   />
                   Someone paid me back in cash today
                 </label>
-                <label className="flex items-center gap-2">
+                <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={familyXfer}
@@ -373,22 +382,23 @@ export default function ReconciliationPage() {
                 </label>
               </div>
 
-              <div className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
-                <div className="text-xs font-medium text-slate-500">
-                  Verify Actual Balances (differences create a documented BALANCE_ADJUSTMENT)
+              <div className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)]">
+                <div className="bg-[var(--bg)] px-3.5 py-2 text-xs font-medium text-[var(--ink-muted)]">
+                  Verify Actual Balances (variances create a documented Balance Adjustment)
                 </div>
                 {dash.accounts.map((a) => (
-                  <div key={a.id} className="flex items-center justify-between gap-3 text-sm">
+                  <div key={a.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm">
                     <div>
-                      <span className="font-medium">{a.name}</span>{" "}
-                      <span className="text-xs text-slate-500">
-                        (Ledger: {formatINR(a.current_balance)})
+                      <span className="font-medium text-[var(--ink)]">{a.name}</span>{" "}
+                      <span className="font-mono-num text-xs text-[var(--ink-muted)]">
+                        (Ledger {formatINR(a.current_balance)})
                       </span>
                     </div>
                     <Input
+                      aria-label={`${a.name} actual balance`}
                       type="number"
                       step="0.01"
-                      className="w-36 text-right tabular-nums"
+                      className="w-36 text-right font-mono-num"
                       value={actualBalances[a.id] ?? a.current_balance}
                       onChange={(e) =>
                         setActualBalances((p) => ({ ...p, [a.id]: e.target.value }))
@@ -400,30 +410,30 @@ export default function ReconciliationPage() {
 
               <Button type="submit">Mark Day Reconciled</Button>
             </form>
-          </Card>
+          </Panel>
         )}
 
-        {/* Reconciliation History */}
-        <Card>
-          <h2 className="mb-3 font-semibold">Reconciliation History</h2>
+        <Panel className="overflow-hidden">
+          <div className="border-b border-[var(--border)] px-5 py-3.5">
+            <h2 className="text-sm font-semibold text-[var(--ink)]">Reconciliation History</h2>
+          </div>
           {sessions.length === 0 ? (
-            <p className="text-sm text-slate-500">No reconciliation sessions completed yet.</p>
+            <div className="px-5 py-8 text-center text-xs text-[var(--ink-muted)]">
+              No reconciliation sessions completed yet.
+            </div>
           ) : (
-            <div className="space-y-3">
+            <div className="divide-y divide-[var(--border)]">
               {sessions.map((s) => (
-                <div
-                  key={s.id}
-                  className="rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-800"
-                >
+                <div key={s.id} className="p-4 text-sm">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold">{formatDateIN(s.reconcile_date)}</span>
+                    <span className="font-medium text-[var(--ink)]">{formatDateIN(s.reconcile_date)}</span>
                     <Badge tone={s.status === "COMPLETED" ? "emerald" : "amber"}>
                       {s.status}
                     </Badge>
                   </div>
-                  <div className="mt-2 flex flex-wrap gap-2 text-xs text-slate-500">
+                  <div className="mt-2 flex flex-wrap gap-2 text-xs text-[var(--ink-muted)]">
                     {s.reconciliation_items.map((it) => (
-                      <span key={it.id} className="rounded bg-slate-100 px-2 py-1 dark:bg-slate-800">
+                      <span key={it.id} className="rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-1 font-mono-num">
                         {it.accounts?.name}: Actual {formatINR(it.actual_balance)} (Var{" "}
                         {formatINR(it.variance_amount, { showSign: true })})
                       </span>
@@ -433,7 +443,7 @@ export default function ReconciliationPage() {
               ))}
             </div>
           )}
-        </Card>
+        </Panel>
       </div>
     </AppShell>
   );

@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Target, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
-import { Badge, Button, Card, Input, Select } from "@/components/ui/primitives";
+import { Badge, Button, Input, Panel, SectionHeader, Select } from "@/components/ui/primitives";
 import { formatDateIN, formatINR } from "@/lib/money";
 import { useFinanceData } from "@/lib/use-finance-data";
 
@@ -74,6 +74,7 @@ export default function GoalsPage() {
   }
 
   async function deleteGoal(id: string) {
+    if (!confirm("Delete this financial goal?")) return;
     await fetch(`/api/goals?id=${id}`, { method: "DELETE" });
     await load();
   }
@@ -88,38 +89,43 @@ export default function GoalsPage() {
     >
       <div className="space-y-6">
         {!dash?.isReadOnly && (
-          <Card>
-            <div className="mb-3 flex items-center gap-2 font-semibold">
-              <Target className="h-4 w-4 text-teal-600" />
-              New Savings Goal
-            </div>
+          <Panel className="p-5">
+            <SectionHeader
+              title="New Savings Goal"
+              action={<Target className="h-4 w-4 text-[var(--brand)]" aria-hidden="true" />}
+            />
             <form onSubmit={handleCreate} className="grid gap-3 sm:grid-cols-5">
               <Input
+                aria-label="Goal title"
                 placeholder="Goal title (e.g. Emergency Fund)"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
               />
               <Input
+                aria-label="Target amount"
                 type="number"
                 step="0.01"
                 min="1"
+                className="font-mono-num"
                 placeholder="Target (₹)"
                 value={targetAmount}
                 onChange={(e) => setTargetAmount(e.target.value)}
                 required
               />
               <Input
+                aria-label="Saved so far"
                 type="number"
                 step="0.01"
                 min="0"
+                className="font-mono-num"
                 placeholder="Saved so far (₹)"
                 value={currentAmount}
                 onChange={(e) => setCurrentAmount(e.target.value)}
               />
-              <Input type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} />
+              <Input aria-label="Target date" type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} />
               <div className="flex gap-2">
-                <Select value={linkedAccountId} onChange={(e) => setLinkedAccountId(e.target.value)}>
+                <Select aria-label="Linked account" value={linkedAccountId} onChange={(e) => setLinkedAccountId(e.target.value)}>
                   <option value="">Any Account</option>
                   {(dash?.accounts ?? []).map((a) => (
                     <option key={a.id} value={a.id}>
@@ -130,47 +136,52 @@ export default function GoalsPage() {
                 <Button type="submit">Add</Button>
               </div>
             </form>
-          </Card>
+          </Panel>
         )}
 
-        <div className="grid gap-4 md:grid-cols-2">
-          {goals.length === 0 ? (
-            <Card className="md:col-span-2">
-              <p className="text-sm text-slate-500">No financial goals created yet.</p>
-            </Card>
-          ) : (
-            goals.map((g) => {
+        {goals.length === 0 ? (
+          <Panel className="p-8 text-center text-xs text-[var(--ink-muted)]">
+            No financial goals created yet.
+          </Panel>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2">
+            {goals.map((g) => {
               const pct = Math.min(
                 100,
                 Math.round((Number(g.current_amount) / Number(g.target_amount)) * 100)
               );
               return (
-                <Card key={g.id}>
-                  <div className="flex items-start justify-between">
+                <Panel key={g.id} className="p-5">
+                  <div className="flex items-start justify-between gap-2">
                     <div>
-                      <div className="font-semibold">{g.title}</div>
-                      <div className="text-xs text-slate-500">
+                      <div className="font-medium text-[var(--ink)]">{g.title}</div>
+                      <div className="text-xs text-[var(--ink-muted)]">
                         {g.accounts?.name ?? "General savings"}
                         {g.target_date ? ` · Target ${formatDateIN(g.target_date)}` : ""}
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
                       <Badge tone={g.status === "COMPLETED" ? "emerald" : "teal"}>
                         {g.status} ({pct}%)
                       </Badge>
                       {!dash?.isReadOnly && (
-                        <Button size="sm" variant="ghost" onClick={() => deleteGoal(g.id)}>
-                          <Trash2 className="h-4 w-4 text-rose-500" />
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          aria-label={`Delete ${g.title}`}
+                          onClick={() => deleteGoal(g.id)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5 text-[var(--negative)]" aria-hidden="true" />
                         </Button>
                       )}
                     </div>
                   </div>
-                  <div className="mt-4 flex justify-between text-sm tabular-nums">
+                  <div className="mt-4 flex justify-between font-mono-num text-xs text-[var(--ink-secondary)]">
                     <span>{formatINR(g.current_amount)}</span>
                     <span>{formatINR(g.target_amount)}</span>
                   </div>
-                  <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                    <div className="h-full bg-teal-600" style={{ width: `${pct}%` }} />
+                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--surface-subtle)]">
+                    <div className="h-full rounded-full bg-[var(--brand)]" style={{ width: `${pct}%` }} />
                   </div>
                   {!dash?.isReadOnly && g.status !== "COMPLETED" && (
                     <div className="mt-3 flex gap-2">
@@ -182,11 +193,11 @@ export default function GoalsPage() {
                       </Button>
                     </div>
                   )}
-                </Card>
+                </Panel>
               );
-            })
-          )}
-        </div>
+            })}
+          </div>
+        )}
       </div>
     </AppShell>
   );

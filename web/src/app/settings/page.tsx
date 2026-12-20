@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, ShieldCheck, Smartphone } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
-import { Badge, Button, Card, Input } from "@/components/ui/primitives";
+import { Badge, Button, Input, Panel, SectionHeader } from "@/components/ui/primitives";
 import { useFinanceData } from "@/lib/use-finance-data";
 
 export default function SettingsPage() {
@@ -13,7 +13,11 @@ export default function SettingsPage() {
   const [smsPrompt, setSmsPrompt] = useState(true);
   const [budgetAlerts, setBudgetAlerts] = useState(true);
   const [recurringRem, setRecurringRem] = useState(true);
-  const [integrity, setIntegrity] = useState<{ is_balanced: boolean; unbalanced_transactions: unknown[]; account_mismatches: unknown[] } | null>(null);
+  const [integrity, setIntegrity] = useState<{
+    is_balanced: boolean;
+    unbalanced_transactions: unknown[];
+    account_mismatches: unknown[];
+  } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -55,31 +59,37 @@ export default function SettingsPage() {
   return (
     <AppShell
       title="Settings, PWA & Security"
-      subtitle="Preferences, ledger integrity check, PWA install instructions & Android companion"
+      subtitle="Preferences, double-entry integrity check, PWA install guide & Android companion"
       isReadOnly={dash?.isReadOnly}
       isOffline={isOffline}
       cachedAt={cachedAt}
     >
       <div className="space-y-6">
         {msg && (
-          <Card className="border-teal-300 bg-teal-50 py-3 text-sm text-teal-900 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-200">
+          <div
+            role="status"
+            className="rounded-lg border border-[var(--brand)]/30 bg-[var(--brand-soft)] px-4 py-2.5 text-xs text-[var(--brand)]"
+          >
             {msg}
-          </Card>
+          </div>
         )}
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <Card>
-            <h2 className="mb-3 font-semibold">Profile & Notification Preferences</h2>
+          <Panel className="p-5">
+            <SectionHeader title="Profile & Notification Preferences" />
             <form onSubmit={saveSettings} className="space-y-3 text-sm">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-500">Display Name</label>
+                <label htmlFor="pref-name" className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+                  Display Name
+                </label>
                 <Input
+                  id="pref-name"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   disabled={dash?.isReadOnly}
                 />
               </div>
-              <label className="flex items-center gap-2">
+              <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={dailyRecon}
@@ -88,7 +98,7 @@ export default function SettingsPage() {
                 />
                 Daily 8:15 PM IST reconciliation reminder
               </label>
-              <label className="flex items-center gap-2">
+              <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={smsPrompt}
@@ -97,7 +107,7 @@ export default function SettingsPage() {
                 />
                 Android bank SMS classification prompts
               </label>
-              <label className="flex items-center gap-2">
+              <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={budgetAlerts}
@@ -106,7 +116,7 @@ export default function SettingsPage() {
                 />
                 Budget threshold alerts
               </label>
-              <label className="flex items-center gap-2">
+              <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={recurringRem}
@@ -117,58 +127,58 @@ export default function SettingsPage() {
               </label>
               {!dash?.isReadOnly && <Button type="submit">Save Preferences</Button>}
             </form>
-          </Card>
+          </Panel>
 
-          <Card>
-            <div className="mb-3 flex items-center gap-2 font-semibold">
-              <ShieldCheck className="h-4 w-4 text-teal-600" />
-              Ledger Integrity & Security Status
-            </div>
+          <Panel className="p-5">
+            <SectionHeader
+              title="Ledger Integrity & Security Status"
+              action={<ShieldCheck className="h-4 w-4 text-[var(--positive)]" aria-hidden="true" />}
+            />
             {integrity ? (
-              <div className="space-y-2 text-sm">
+              <div className="space-y-3 text-sm">
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                  <CheckCircle2 className="h-4 w-4 text-[var(--positive)]" aria-hidden="true" />
                   <span>Double-Entry Ledger Status:</span>
                   <Badge tone={integrity.is_balanced ? "emerald" : "rose"}>
                     {integrity.is_balanced ? "BALANCED (0 mismatches)" : "MISMATCH DETECTED"}
                   </Badge>
                 </div>
-                <p className="text-xs text-slate-500">
-                  Supabase Row-Level Security (RLS), immutable ledger triggers, and mobile-PWA read-only database policies are active. Secret keys are strictly server-only.
+                <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
+                  Supabase Row-Level Security (RLS), append-only ledger triggers, and mobile-PWA read-only database policies are active. Secret keys remain strictly server-side.
                 </p>
               </div>
             ) : (
-              <p className="text-sm text-slate-500">Checking ledger integrity...</p>
+              <p className="text-xs text-[var(--ink-muted)]">Checking ledger integrity…</p>
             )}
-          </Card>
+          </Panel>
         </div>
 
-        <Card>
-          <div className="mb-3 flex items-center gap-2 font-semibold">
-            <Smartphone className="h-4 w-4 text-teal-600" />
-            Install as Mobile PWA (Read-Only Dashboard) & Android Companion
-          </div>
+        <Panel className="p-5">
+          <SectionHeader
+            title="Mobile PWA & Native Android Companion"
+            action={<Smartphone className="h-4 w-4 text-[var(--brand)]" aria-hidden="true" />}
+          />
           <div className="grid gap-4 text-sm sm:grid-cols-2">
-            <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
-              <div className="font-semibold">Mobile PWA Installation</div>
-              <ol className="mt-2 list-decimal space-y-1 pl-4 text-xs text-slate-600 dark:text-slate-300">
+            <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] p-4">
+              <div className="font-semibold text-[var(--ink)]">Mobile PWA Installation</div>
+              <ol className="mt-2 list-decimal space-y-1 pl-4 text-xs text-[var(--ink-secondary)]">
                 <li>Open this site in Chrome (Android) or Safari (iOS).</li>
-                <li>Tap <strong>Add to Home Screen</strong> / <strong>Install App</strong>.</li>
+                <li>Tap <strong>Add to Home Screen</strong> or <strong>Install App</strong>.</li>
                 <li>Offline mode caches your latest dashboard snapshot with sync timestamps.</li>
                 <li>Mobile browser/PWA sessions are strictly read-only at both API and PostgreSQL layers.</li>
               </ol>
             </div>
-            <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
-              <div className="font-semibold">Native Kotlin Android Companion</div>
-              <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-slate-600 dark:text-slate-300">
+            <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] p-4">
+              <div className="font-semibold text-[var(--ink)]">Native Kotlin Android Companion</div>
+              <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-[var(--ink-secondary)]">
                 <li>Receives bank SMS notifications locally via BroadcastReceiver (not default SMS app).</li>
-                <li>Also provides explicit SMS Share/Paste fallback if OS restricts SMS permissions.</li>
-                <li>Queues pending confirmations offline in Room and syncs idempotently to Supabase.</li>
+                <li>Provides explicit Share / Paste SMS Import fallback if OS restricts SMS permissions.</li>
+                <li>Queues pending confirmations offline in SQLite and syncs idempotently to Supabase.</li>
                 <li>Schedules daily 8:15 PM Asia/Kolkata reconciliation check-ins via WorkManager.</li>
               </ul>
             </div>
           </div>
-        </Card>
+        </Panel>
       </div>
     </AppShell>
   );

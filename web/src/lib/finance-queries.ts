@@ -51,6 +51,16 @@ export interface DashboardSummary {
   }>;
   recentTransactions: Array<Record<string, unknown>>;
   upcomingRecurring: Array<Record<string, unknown>>;
+  budgetsProgress: Array<{
+    id: string;
+    name: string;
+    periodType: string;
+    limitAmount: string;
+    spentAmount: string;
+    pct: number;
+    warningThresholdPct: number;
+    categoryName: string;
+  }>;
   pendingSmsCount: number;
   pendingReconciliationDate: string | null;
   fetchedAt: string;
@@ -105,6 +115,7 @@ export async function loadDashboardSummary(
     recurringRes,
     smsRes,
     reconRes,
+    budgetsRes,
   ] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
     supabase.from("accounts").select("*").eq("user_id", userId).order("created_at"),
@@ -146,9 +157,18 @@ export async function loadDashboardSummary(
       .eq("user_id", userId)
       .eq("reconcile_date", today)
       .maybeSingle(),
+    supabase
+      .from("budgets")
+      .select("id, name, category_id, period_type, limit_amount, warning_threshold_pct, categories(name)")
+      .eq("user_id", userId)
+      .eq("is_active", true)
+      .order("created_at", { ascending: false }),
   ]);
 
-  const accounts = (accountsRes.data ?? []) as AccountRow[];
+  const slugOrder: Record<string, number> = { bank: 0, wallet: 1, piggy_bank: 2 };
+  const accounts = ((accountsRes.data ?? []) as AccountRow[]).sort(
+    (a, b) => (slugOrder[a.slug] ?? 9) - (slugOrder[b.slug] ?? 9)
+  );
   const categories = (catsRes.data ?? []) as Array<{ id: string; name: string; kind: string; icon: string; color: string }>;
   const catMap = new Map(categories.map((c) => [c.id, c]));
 
@@ -325,6 +345,39 @@ export async function loadDashboardSummary(
       familyFundedSpending: v.familyFunded.toFixed(2),
     }));
 
+  const weekCutoffDate = (() => {
+    const d = new Date(`${today}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - 6);
+    return d.toISOString().slice(0, 10);
+  })();
+
+  const budgetsProgress = (budgetsRes.data ?? []).map((b) => {
+    let spent = new Decimal(0);
+    for (const tx of txnsRes.data ?? []) {
+      if (tx.status !== "POSTED") continue;
+      const pers = money(tx.personal_expense_amount);
+      if (pers.lte(0)) continue;
+      if (b.category_id && tx.category_id !== b.category_id) continue;
+      const eff = String(tx.effective_date ?? "");
+      if (b.period_type === "MONTHLY" ? eff.startsWith(currentMonth) : eff >= weekCutoffDate) {
+        spent = spent.plus(pers);
+      }
+    }
+    const limit = money(b.limit_amount);
+    const pct = limit.gt(0) ? Math.min(100, Math.round(spent.div(limit).times(100).toNumber())) : 0;
+    const cat = b.categories as { name?: string } | null;
+    return {
+      id: b.id as string,
+      name: b.name as string,
+      periodType: b.period_type as string,
+      limitAmount: limit.toFixed(2),
+      spentAmount: spent.toFixed(2),
+      pct,
+      warningThresholdPct: Number(b.warning_threshold_pct ?? 80),
+      categoryName: cat?.name ?? "All personal",
+    };
+  });
+
   return {
     profile: profileRes.data ?? null,
     accounts,
@@ -348,6 +401,7 @@ export async function loadDashboardSummary(
     categoryDistribution,
     recentTransactions: (txnsRes.data ?? []).slice(0, 12),
     upcomingRecurring: recurringRes.data ?? [],
+    budgetsProgress,
     pendingSmsCount: smsRes.count ?? 0,
     pendingReconciliationDate:
       reconRes.data?.status === "COMPLETED" ? null : today,

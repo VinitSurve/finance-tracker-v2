@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { HeartHandshake, UserPlus } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
-import { Badge, Button, Card, Input, Select } from "@/components/ui/primitives";
+import { Badge, Button, Input, Panel, SectionHeader, Select } from "@/components/ui/primitives";
 import { formatDateIN, formatINR } from "@/lib/money";
 import { useFinanceData } from "@/lib/use-finance-data";
 
@@ -77,34 +77,37 @@ export default function FamilyPage() {
     >
       <div className="space-y-6">
         {msg && (
-          <Card className="border-teal-300 bg-teal-50 py-3 text-sm text-teal-900 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-200">
+          <div
+            role="status"
+            className="rounded-lg border border-[var(--brand)]/30 bg-[var(--brand-soft)] px-4 py-2.5 text-xs text-[var(--brand)]"
+          >
             {msg}
-          </Card>
+          </div>
         )}
 
         {!data?.isReadOnly && (
           <div className="grid gap-6 lg:grid-cols-2">
-            <Card>
-              <div className="mb-3 flex items-center gap-2 font-semibold">
-                <HeartHandshake className="h-4 w-4 text-blue-600" />
-                Record Contribution or Family-Funded Purchase
-              </div>
+            <Panel className="p-5">
+              <SectionHeader
+                title="Record Contribution or Funded Purchase"
+                action={<HeartHandshake className="h-4 w-4 text-[var(--transfer)]" aria-hidden="true" />}
+              />
               <form onSubmit={postFamilyEntry} className="space-y-3">
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Select value={selectedPerson} onChange={(e) => setPersonId(e.target.value)}>
+                  <Select aria-label="Person" value={selectedPerson} onChange={(e) => setPersonId(e.target.value)}>
                     {(data?.people ?? []).map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name} ({p.relationship})
                       </option>
                     ))}
                   </Select>
-                  <Select value={role} onChange={(e) => setRole(e.target.value as "CONTRIBUTION" | "PURCHASE")}>
+                  <Select aria-label="Role" value={role} onChange={(e) => setRole(e.target.value as "CONTRIBUTION" | "PURCHASE")}>
                     <option value="CONTRIBUTION">Money Received (+Account)</option>
                     <option value="PURCHASE">Purchase Paid (-Account)</option>
                   </Select>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Select value={selectedAccount} onChange={(e) => setAccountId(e.target.value)}>
+                  <Select aria-label="Account" value={selectedAccount} onChange={(e) => setAccountId(e.target.value)}>
                     {(data?.accounts ?? []).map((a) => (
                       <option key={a.id} value={a.id}>
                         {a.name}
@@ -112,9 +115,11 @@ export default function FamilyPage() {
                     ))}
                   </Select>
                   <Input
+                    aria-label="Amount"
                     type="number"
                     step="0.01"
                     min="0.01"
+                    className="font-mono-num"
                     placeholder="Amount (₹)"
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
@@ -122,6 +127,7 @@ export default function FamilyPage() {
                   />
                 </div>
                 <Input
+                  aria-label="Description"
                   placeholder="Description (e.g. Milk via GPay / Cash from Mother)"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
@@ -129,21 +135,23 @@ export default function FamilyPage() {
                 />
                 <Button type="submit">Post Family Entry</Button>
               </form>
-            </Card>
+            </Panel>
 
-            <Card>
-              <div className="mb-3 flex items-center gap-2 font-semibold">
-                <UserPlus className="h-4 w-4 text-teal-600" />
-                Add Custom Person
-              </div>
+            <Panel className="p-5">
+              <SectionHeader
+                title="Add Custom Person"
+                action={<UserPlus className="h-4 w-4 text-[var(--brand)]" aria-hidden="true" />}
+              />
               <form onSubmit={addPerson} className="space-y-3">
                 <Input
+                  aria-label="Person name"
                   placeholder="Name (e.g. Uncle, Sister)"
                   value={personName}
                   onChange={(e) => setPersonName(e.target.value)}
                   required
                 />
                 <Select
+                  aria-label="Relationship"
                   value={relationship}
                   onChange={(e) =>
                     setRelationship(
@@ -161,40 +169,46 @@ export default function FamilyPage() {
                   Add Person
                 </Button>
               </form>
-            </Card>
+            </Panel>
           </div>
         )}
 
-        <Card>
-          <h2 className="mb-3 font-semibold">Family Funding Activity</h2>
+        <Panel className="overflow-hidden">
+          <div className="border-b border-[var(--border)] px-5 py-3.5">
+            <h2 className="text-sm font-semibold text-[var(--ink)]">Family Funding Activity</h2>
+          </div>
           {familyTxns.length === 0 ? (
-            <p className="text-sm text-slate-500">No family-funded movements recorded yet.</p>
+            <div className="px-5 py-8 text-center text-xs text-[var(--ink-muted)]">
+              No family-funded movements recorded yet.
+            </div>
           ) : (
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="divide-y divide-[var(--border)]">
               {familyTxns.map((tx) => {
                 const meta = tx.metadata as { funding_role?: string } | null;
                 return (
-                  <div key={String(tx.id)} className="flex items-center justify-between py-2.5 text-sm">
+                  <div key={String(tx.id)} className="flex items-center justify-between px-5 py-3 text-sm">
                     <div>
-                      <div className="font-medium">{String(tx.description)}</div>
-                      <div className="text-xs text-slate-500">
+                      <div className="font-medium text-[var(--ink)]">{String(tx.description)}</div>
+                      <div className="text-xs text-[var(--ink-muted)]">
                         {formatDateIN(String(tx.effective_date))} ·{" "}
                         {(tx.people as { name?: string } | null)?.name ?? "Family"} ·{" "}
                         {(tx.accounts as { name?: string } | null)?.name ?? ""}
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2.5">
                       <Badge tone={meta?.funding_role === "CONTRIBUTION" ? "emerald" : "blue"}>
-                        {meta?.funding_role ?? "FUNDED"}
+                        {meta?.funding_role === "CONTRIBUTION" ? "Contribution" : "Funded Purchase"}
                       </Badge>
-                      <span className="font-semibold tabular-nums">{formatINR(String(tx.amount))}</span>
+                      <span className="font-mono-num font-semibold text-[var(--ink)]">
+                        {formatINR(String(tx.amount))}
+                      </span>
                     </div>
                   </div>
                 );
               })}
             </div>
           )}
-        </Card>
+        </Panel>
       </div>
     </AppShell>
   );

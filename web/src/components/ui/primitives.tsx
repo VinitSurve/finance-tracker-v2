@@ -6,6 +6,24 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export function Panel({
+  className,
+  children,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      className={cn(
+        "rounded-xl border border-[var(--border)] bg-[var(--surface)]",
+        className
+      )}
+      {...props}
+    >
+      {children}
+    </div>
+  );
+}
+
 export function Card({
   className,
   children,
@@ -14,12 +32,34 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/90",
+        "rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5",
         className
       )}
       {...props}
     >
       {children}
+    </div>
+  );
+}
+
+export function SectionHeader({
+  title,
+  action,
+  description,
+}: {
+  title: string;
+  action?: React.ReactNode;
+  description?: string;
+}) {
+  return (
+    <div className="mb-3.5 flex items-baseline justify-between gap-3">
+      <div>
+        <h2 className="text-sm font-semibold tracking-tight text-[var(--ink)]">{title}</h2>
+        {description && (
+          <p className="mt-0.5 text-xs text-[var(--ink-muted)]">{description}</p>
+        )}
+      </div>
+      {action}
     </div>
   );
 }
@@ -35,26 +75,26 @@ export function Button({
 }) {
   const variants = {
     primary:
-      "bg-teal-700 text-white hover:bg-teal-800 disabled:opacity-50 dark:bg-teal-600 dark:hover:bg-teal-500",
+      "bg-[var(--brand)] text-white hover:bg-[var(--brand-hover)] border border-transparent",
     secondary:
-      "bg-slate-100 text-slate-900 hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700",
+      "bg-[var(--surface-subtle)] text-[var(--ink)] hover:bg-[var(--border)] border border-transparent",
     outline:
-      "border border-slate-300 bg-transparent text-slate-800 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800",
+      "border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-hover)]",
     danger:
-      "bg-rose-600 text-white hover:bg-rose-700 disabled:opacity-50",
+      "bg-[var(--negative)] text-white hover:opacity-90 border border-transparent",
     ghost:
-      "bg-transparent text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:text-slate-300 dark:hover:bg-slate-800",
+      "bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] border border-transparent",
   };
   const sizes = {
-    sm: "px-3 py-1.5 text-xs",
-    md: "px-4 py-2 text-sm",
-    lg: "px-5 py-2.5 text-base",
+    sm: "h-8 px-3 text-xs rounded-lg",
+    md: "h-9 px-3.5 text-sm rounded-lg",
+    lg: "h-10 px-4 text-sm rounded-lg",
   };
 
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-teal-500/40 cursor-pointer disabled:cursor-not-allowed",
+        "inline-flex items-center justify-center gap-1.5 font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
         variants[variant],
         sizes[size],
         className
@@ -71,7 +111,7 @@ export function Input({
   return (
     <input
       className={cn(
-        "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100",
+        "h-9 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] transition-colors focus-visible:border-[var(--brand)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]/25 disabled:opacity-60",
         className
       )}
       {...props}
@@ -87,7 +127,7 @@ export function Select({
   return (
     <select
       className={cn(
-        "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100",
+        "h-9 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)] transition-colors focus-visible:border-[var(--brand)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]/25 disabled:opacity-60",
         className
       )}
       {...props}
@@ -107,17 +147,17 @@ export function Badge({
   children: React.ReactNode;
 }) {
   const tones = {
-    neutral: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
-    teal: "bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300",
-    amber: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
-    rose: "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300",
-    blue: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300",
-    emerald: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
+    neutral: "bg-[var(--surface-subtle)] text-[var(--ink-secondary)] border-[var(--border)]",
+    teal: "bg-[var(--brand-soft)] text-[var(--brand)] border-transparent",
+    emerald: "bg-[var(--positive-soft)] text-[var(--positive)] border-transparent",
+    amber: "bg-[var(--warning-soft)] text-[var(--warning)] border-transparent",
+    rose: "bg-[var(--negative-soft)] text-[var(--negative)] border-transparent",
+    blue: "bg-[var(--transfer-soft)] text-[var(--transfer)] border-transparent",
   };
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
+        "inline-flex items-center whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-medium",
         tones[tone],
         className
       )}
