@@ -1,0 +1,18 @@
+{
+  "name": "Finance Tracker 2.0",
+  "short_name": "Finance 2.0",
+  "description": "Double-entry personal finance tracker for Bank/UPI, Physical Wallet, Piggy Bank, Family Funding & Friend Splits.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090d16",
+  "theme_color": "#0f766e",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
